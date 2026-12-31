@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>베에르 연습쌤</title>
+<meta name="claude:search" content="피아노 연습 앱입니다. 악보 파일(MusicXML)을 넣으면 마이크나 미디 건반으로 치는 소리를 듣고 악보 위 막대가 따라가며, 끝까지 치면 횟수가 저절로 올라갑니다. 곡을 몇 마디씩 나누어 왼손, 오른손, 두 손 순서로 연습 단계를 만들고, 단계마다 연습 순서, 점검 질문, 목표 횟수(5·10·15·20번), 메트로놈과 드럼 비트를 보여 줍니다. 사진·PDF 악보는 조각을 보며 횟수를 셉니다. 밝은 바탕에 보라와 로즈핑크. 악보 따라가기, 연습 선생님, 부분 연습 앱.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
+<style>
+/* 베에르 연습쌤: 밝은 한 가지 테마. 왼손=아이리스, 오른손=로즈, 두 손=둘의 그라데이션. 한 줄짜리 앱 화면(최대 560px). */
+:root{color-scheme:light;--bg:#F4F3F8;--card:#FFFFFF;--ink:#17161D;--sub:#6F6C7C;--line:#E6E4EE;--iris:#5457E8;--rose:#EE4E82;--ok:#0FA97A;
+--both:linear-gradient(120deg,#5457E8 0%,#A553D6 52%,#EE4E82 100%);--sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;--serif:"Gowun Batang","Nanum Myeongjo",serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;word-break:keep-all}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #A553D6;outline-offset:2px}
+img{max-width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{max-width:560px;margin:0 auto;min-height:100%;padding:0 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;min-height:52px;margin:0 -16px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;background:rgba(244,243,248,.86);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px)}
+.top .sp{flex:1}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em}
+.brand i{width:22px;height:22px;border-radius:7px;background:var(--both);display:block}
+.brand small{font-weight:600;color:var(--sub)}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 1px 2px rgba(23,22,29,.08)}
+.ib svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tl{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{font-size:32px;line-height:1.18;letter-spacing:-.035em;font-weight:800;margin:6px 0 0;text-wrap:balance}
+h1 em{font-style:normal;background:var(--both);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:13px;font-weight:700;color:var(--sub);margin:10px 2px 0;letter-spacing:.01em}
+.lead{color:var(--sub);margin:0;font-size:15px}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 2px rgba(23,22,29,.05)}
+.note{background:#FFF6DA;border-radius:16px;padding:12px 14px;font-size:14px;color:#5F4B00}
+.cta{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:20px;border-radius:26px;background:var(--both);color:#fff;box-shadow:0 14px 30px -14px rgba(120,80,220,.75)}
+.cta b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.cta span{font-size:14px;opacity:.92}
+.cta .plus{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:30px;font-weight:300;line-height:1}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;font-size:12.5px;font-weight:700;background:#EEEDF5;color:#4B4860}
+.chip.ex{background:#17161D;color:#fff}
+.hand{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;font-size:13px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.hand.L,.dot.L,.seg-p.L{background:var(--iris)} .hand.R,.dot.R,.seg-p.R{background:var(--rose)} .hand.B,.dot.B,.seg-p.B{background:var(--both)}
+.piece{display:block;width:100%;text-align:left;background:var(--card);border-radius:24px;overflow:hidden;box-shadow:0 1px 2px rgba(23,22,29,.05)}
+.piece .pv{background:#fff;border-bottom:1px solid var(--line);padding:10px 12px 0;height:104px;overflow:hidden}
+.piece .bd{padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.ttl{font-family:var(--serif);font-weight:700;font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:0}
+.by{color:var(--sub);font-size:14px;margin:0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:#ECEAF3;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--both);border-radius:4px}
+.crop{position:relative;overflow:hidden;width:100%;background:#fff}
+.crop img{position:absolute;max-width:none;height:auto;display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:25px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.g{background:var(--both)} .btn.w{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)} .btn.s{min-height:38px;font-size:14px;padding:0 14px;border-radius:19px} .btn.wide{width:100%}
+.btn.red{background:#fff;color:#C8243F;box-shadow:inset 0 0 0 1.5px #F3C6CE}
+.btn[disabled]{opacity:.4}
+.hero{display:flex;flex-direction:column;gap:10px;padding:22px 20px;border-radius:26px;background:var(--card)}
+.hero .ttl{font-size:28px}
+.story dt{font-size:12.5px;font-weight:800;color:var(--iris);margin-top:12px}
+.story dt:first-child{margin-top:0}
+.story dd{margin:2px 0 0;font-size:15px;line-height:1.62}
+.story .ai{font-size:12px;color:var(--sub);margin-top:12px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.st{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 8px 12px 14px}
+.st .go{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-width:0}
+.st .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+.st .no.done{background:var(--ok)!important}
+.st .nm{font-weight:700;font-size:15.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .sb{color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.st .tx{min-width:0;flex:1}
+.st .ed{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.st .ed svg{width:17px;height:17px;stroke:var(--sub);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<style>
+/* 연습 화면 */
+.segs{display:flex;gap:4px;margin-top:2px}
+.seg-p{flex:1;height:6px;border-radius:3px;opacity:.2}
+.seg-p.done{opacity:1} .seg-p.now{opacity:.55;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph .nm{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.paper{background:#fff;border-radius:20px;padding:10px 8px;box-shadow:0 10px 30px -18px rgba(23,22,29,.45),0 1px 2px rgba(23,22,29,.06);display:flex;flex-direction:column;gap:6px;position:relative}
+.paper .zm{position:absolute;right:10px;bottom:10px;height:30px;padding:0 12px;border-radius:15px;background:rgba(23,22,29,.82);color:#fff;font-size:12.5px;font-weight:700}
+.beat{display:flex;flex-direction:column;gap:12px}
+.beat .r1{display:flex;align-items:center;gap:12px}
+.play{flex:none;width:56px;height:56px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.play svg{width:22px;height:22px;fill:#fff}
+.tempo{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.tempo b{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;min-width:2.6ch;text-align:center}
+.tempo span{color:var(--sub);font-size:17px;font-weight:700}
+.pm{width:44px;height:44px;border-radius:50%;background:#EEEDF5;font-size:24px;font-weight:500;line-height:1}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:12px;height:12px;border-radius:50%;background:#DCD9E8;transition:transform .08s}
+.dots i.on{background:var(--rose);transform:scale(1.5)} .dots i.on.a{background:var(--iris)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:2px 4px}
+.chips::-webkit-scrollbar{display:none}
+.pick{flex:none;height:36px;padding:0 14px;border-radius:18px;background:#EEEDF5;font-size:14px;font-weight:700;color:#4B4860}
+.pick.on{background:var(--ink);color:#fff}
+.ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.ol li{display:flex;gap:12px;align-items:flex-start;font-size:16px;font-weight:600;line-height:1.4}
+.ol li b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center}
+.ck{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 0;font-size:16px;font-weight:600;line-height:1.4}
+.ck i{flex:none;width:26px;height:26px;border-radius:9px;box-shadow:inset 0 0 0 2px #C9C5DA;display:grid;place-items:center}
+.ck[aria-pressed=true] i{background:var(--ok);box-shadow:none}
+.ck i svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ck[aria-pressed=true] i svg{opacity:1}
+.tip{border-radius:20px;padding:16px 18px;background:#EFEAFE;font-size:16px;line-height:1.55;font-weight:600}
+.tip small{display:block;font-size:12.5px;font-weight:800;color:var(--iris);margin-bottom:4px}
+.dock{position:sticky;bottom:0;z-index:4;margin:6px -16px calc(-28px - env(safe-area-inset-bottom));padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;color:#fff;display:flex;flex-direction:column;gap:12px;box-shadow:0 -12px 30px -16px rgba(23,22,29,.5)}
+.dock.L{background:var(--iris)} .dock.R{background:var(--rose)} .dock.B{background:var(--both)}
+.dock .r1{display:flex;align-items:center;gap:14px}
+.ring{flex:none;position:relative;width:84px;height:84px}
+.ring svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8;stroke:rgba(255,255,255,.28)}
+.ring circle.v{stroke:#fff;stroke-linecap:round;transition:stroke-dashoffset .25s}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}
+.ring b{font-size:28px;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ring small{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:3px}
+.tap{flex:1;min-height:76px;border-radius:26px;background:#fff;color:var(--ink);font-size:20px;font-weight:800;letter-spacing:-.02em;box-shadow:0 6px 0 rgba(23,22,29,.18);transition:transform .06s,box-shadow .06s}
+.tap:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(23,22,29,.18)}
+.tap small{display:block;font-size:12.5px;font-weight:600;color:var(--sub)}
+.dock .r2{display:flex;align-items:center;gap:5px}
+@media (max-width:430px){.dock .r2 .lb{display:none}}
+.dock .r2 .lb{font-size:12.5px;font-weight:700;opacity:.9;margin-right:2px}
+.rp{height:32px;min-width:34px;padding:0 8px;border-radius:16px;background:rgba(255,255,255,.2);color:#fff;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.rp.on{background:#fff;color:var(--ink)}
+.dock .r2 .sp{flex:1}
+.nav{height:34px;padding:0 11px;border-radius:18px;background:rgba(23,22,29,.28);color:#fff;font-size:14px;font-weight:800}
+.nav.hot{background:#fff;color:var(--ink)}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+.osbox{position:relative;z-index:0;background:#fff;min-height:96px;overflow-x:auto;border-radius:12px}
+.osbox svg{display:block}
+.paper.bad{box-shadow:0 0 0 3px #E5484D}
+.ph .sp{flex:1}
+.zb{display:flex;gap:6px}
+.zb button{width:38px;height:38px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(23,22,29,.1);font-size:20px;font-weight:600;line-height:1}
+.osbox img{filter:hue-rotate(215deg) saturate(1.5)}
+.fol{display:flex;flex-direction:column;gap:12px}
+.fol .row .btn{flex:1;min-width:132px;padding:0 12px}
+.fst{font-size:14.5px;font-weight:600;color:var(--sub);margin:0;line-height:1.5}
+.fst.live{color:var(--rose)}
+.fst.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rose);margin-right:7px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+.chip.fo{background:var(--both);color:#fff}
+#app.wide{max-width:920px}
+.cols,.colx{display:flex;flex-direction:column;gap:14px;min-width:0}
+.colx h2{margin-top:6px}
+@media (min-width:760px){.cols{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start}.ph .nm{font-size:32px}}
+</style>
+
+<style>
+/* 시트·대화상자·구간 고르기 */
+#sheet,#dlg,#zoom{position:fixed;inset:0;z-index:20;display:none}
+#sheet.on,#dlg.on,#zoom.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(23,22,29,.45)}
+.sh{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:94%;overflow:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;-webkit-overflow-scrolling:touch}
+.sh.full{top:0;max-height:none;border-radius:0;padding-top:calc(8px + env(safe-area-inset-top))}
+.sh .hd{position:sticky;top:-8px;z-index:2;display:flex;align-items:center;gap:8px;min-height:52px;margin:0 -16px;padding:8px 16px;background:rgba(244,243,248,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.sh .hd b{flex:1;font-size:17px;font-weight:800;letter-spacing:-.02em}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label,.f .lb{font-size:13px;font-weight:700;color:var(--sub)}
+.f input[type=text],.f input[type=number],.f textarea{width:100%;border:0;border-radius:14px;background:var(--card);padding:13px 14px;font-size:16px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.f textarea{min-height:92px;resize:vertical;line-height:1.5}
+.sg{display:flex;flex-wrap:wrap;gap:6px}
+.wz{display:flex;gap:6px}
+.wz i{flex:1;height:5px;border-radius:3px;background:#DCD9E8} .wz i.on{background:var(--both)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:30px 18px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);position:relative}
+.drop b{font-size:18px;font-weight:800} .drop span{font-size:14px;color:var(--sub)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.th{position:relative;border-radius:12px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px var(--line);aspect-ratio:3/4}
+.th img{width:100%;height:100%;object-fit:cover;object-position:top}
+.th button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;background:rgba(23,22,29,.75);color:#fff;font-size:16px;line-height:1}
+.th em{position:absolute;left:6px;bottom:6px;font-style:normal;font-size:11px;font-weight:800;background:#fff;border-radius:8px;padding:1px 7px}
+.re-page{position:relative;background:#fff;border-radius:14px;margin:0 6px;box-shadow:inset 0 0 0 1px var(--line);user-select:none;-webkit-user-select:none}
+.re-page img{display:block;width:100%;pointer-events:none;border-radius:14px}
+.re-box{position:absolute;border:2px solid var(--iris);background:rgba(84,87,232,.09);border-radius:6px}
+.re-box b{position:absolute;left:0;top:0;background:var(--iris);color:#fff;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:4px 0 6px 0;white-space:nowrap}
+.re-box.on{border-color:var(--rose);background:rgba(238,78,130,.12);touch-action:none;z-index:2}
+.re-box.on b{background:var(--rose);left:22px;border-radius:0 0 6px 6px}
+.re-box i{position:absolute;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--rose),0 2px 6px rgba(0,0,0,.3);touch-action:none}
+.re-box i[data-h=tl]{left:-15px;top:-15px} .re-box i[data-h=br]{right:-15px;bottom:-15px}
+.hint{font-size:13.5px;color:var(--sub);margin:0}
+.dl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,calc(100% - 40px));background:var(--card);border-radius:24px;padding:22px 20px 16px;display:flex;flex-direction:column;gap:14px}
+.dl p{margin:0;font-size:16px;font-weight:600;line-height:1.5;white-space:pre-line}
+.dl .row{justify-content:flex-end}
+#zoom{background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}
+#zoom .zi{width:230%;padding:60px 16px 30px;display:flex;flex-direction:column;gap:10px}
+#zoom .ib{position:fixed;right:14px;top:calc(12px + env(safe-area-inset-top));background:var(--ink)} #zoom .ib svg{stroke:#fff}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;background:rgba(23,22,29,.92);color:#fff;font-size:14.5px;font-weight:600;padding:11px 18px;border-radius:22px;max-width:calc(100% - 40px);text-align:center;display:none}
+#toast.on{display:block}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+
+<main id="app">
+  <div class="top"><div class="brand"><i></i>베에르 연습쌤</div></div>
+  <h1>내가 치면<br><em>악보가 따라와요</em></h1>
+  <p class="lead">불러오는 중이에요…</p>
+</main>
+<div id="sheet"></div>
+<div id="zoom"></div>
+<div id="dlg"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ============ 기본 도구 ============ */
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const IC={
+  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  stop:'<svg viewBox="0 0 24 24"><rect x="6.5" y="6" width="4" height="12" rx="1"/><rect x="13.5" y="6" width="4" height="12" rx="1"/></svg>'
+};
+
+/* ============ 정해 둔 내용(장르·손·기본 연습 문구) ============ */
+const HAND={L:{n:'왼손',s:'왼손만'},R:{n:'오른손',s:'오른손만'},B:{n:'두 손',s:'두 손 같이'}};
+const GENRE={
+  classic:{n:'클래식',beat:'click'},jazz:{n:'재즈',beat:'swing'},pop:{n:'가요·팝',beat:'beat8'},
+  ccm:{n:'CCM·찬양',beat:'beat8'},kids:{n:'동요',beat:'click'},newage:{n:'뉴에이지·OST',beat:'click'}
+};
+const ERA={
+  baroque:{n:'바로크',about:'1600~1750년쯤의 음악이에요. 그때의 건반 악기는 손끝으로 셈여림을 바꾸기 어려워서, 음을 얼마나 길게 누르고 어떻게 끊고 잇는지로 표정을 만들었어요. 두 손이 저마다 노래하는 곡이 많아요.',play:'페달은 아끼고 손가락으로 또렷하게. 왼손도 반주가 아니라 또 하나의 노래라고 생각해요.'},
+  classical:{n:'고전',about:'1750~1820년쯤의 음악이에요. 4마디, 8마디처럼 균형 잡힌 프레이즈와 맑은 소리가 특징이고, 멜로디와 반주의 역할이 분명해요.',play:'반주는 작게, 멜로디는 노래하듯. 슬러가 끝나는 음은 가볍게 들어 올려요.'},
+  romantic:{n:'낭만',about:'1820~1900년쯤의 음악이에요. 감정 표현이 커지고, 페달과 루바토(빠르기를 살짝 밀고 당기기)가 중요해져요.',play:'긴 프레이즈를 한 호흡으로. 박을 정확히 익힌 다음에 루바토를 넣고, 페달은 귀로 들으며 갈아 밟아요.'},
+  modern:{n:'근현대',about:'1900년 이후의 음악이에요. 색채를 그리는 인상주의부터 새로운 화성과 리듬까지, 작곡가마다 말투가 아주 달라요.',play:'악보에 적힌 셈여림, 페달, 아티큘레이션을 그대로 지키는 데서 출발해요.'}
+};
+const GENRE_NOTE={
+  jazz:{about:'8분음표를 길게-짧게 치는 스윙 느낌과 2·4박의 강세가 바탕이에요. 악보의 음만이 아니라 코드와 리듬의 느낌을 익히는 것이 중요해요.',play:'드럼 비트를 켜고 2·4박을 몸으로 느끼면서 쳐요.'},
+  pop:{about:'노래가 주인공인 곡이에요. 피아노는 멜로디를 노래처럼 치거나, 코드와 리듬으로 노래를 받쳐 줘요.',play:'박이 흔들리지 않는 것이 가장 중요해요. 비트를 켜고 그 위에 얹는다는 느낌으로.'},
+  ccm:{about:'여럿이 함께 부르는 노래라, 박과 코드가 또렷해야 따라 부르기 쉬워요.',play:'멜로디를 가리지 않게, 가사의 호흡에 맞춰서 쳐요.'},
+  kids:{about:'짧고 또렷한 프레이즈와 부르기 쉬운 음역으로 된 노래예요.',play:'가사를 부르면서 치면 프레이즈가 저절로 정리돼요.'},
+  newage:{about:'잔잔하게 펼쳐지는 왼손 위로 멜로디가 흐르는 곡이 많아요. 페달이 소리의 색을 만들어요.',play:'왼손은 물결처럼 고르게, 멜로디 음만 조금 더 깊이 눌러요.'}
+};
+const TPL={
+  L:{order:['한 음씩 또박또박, 손가락 번호 확인하기','두 박씩 묶어서 이어 치기','구간 끝까지 멈추지 않고 느리게'],checks:['손가락 번호를 지켰나요?','소리 크기가 고르게 났나요?'],tip:'왼손은 곡의 바닥이에요. 소리가 고르게 나는지 귀로 들어 보세요.'},
+  R:{order:['멜로디를 계이름으로 부르며 치기','숨 쉬는 곳까지 한 번에 이어 치기','구간 전체를 노래하듯 느리게'],checks:['숨 쉬는 곳이 어디인지 알겠나요?','가장 높은 음이 잘 들렸나요?'],tip:'멜로디는 노래예요. 높은 음으로 올라갈수록 소리가 자라나게 해 보세요.'},
+  B:{order:['첫 박만 두 손을 같이 맞춰 보기','한 마디 치고 멈췄다가 다음 마디','구간 전체를 느린 빠르기로'],checks:['두 손이 같은 순간에 내려갔나요?','박을 놓치지 않았나요?'],tip:'두 손이 만나는 박부터 맞추면 나머지는 따라와요.'},
+  join:{order:['넘어가는 한 박만 따로 떼어 치기','두 구간을 느리게 이어 치기','멈춘 곳만 골라 세 번 더'],checks:['이음매에서 멈추지 않았나요?','빠르기가 앞뒤로 같았나요?'],tip:'틀리는 곳은 대부분 이음매예요. 넘어가는 한 박을 먼저 연습하세요.'},
+  full:{order:['시작 전에 첫 두 마디를 속으로 세기','틀려도 멈추지 않고 끝까지','아쉬운 구간 하나만 골라 다시'],checks:['끝까지 박을 지켰나요?','어느 구간이 가장 어려웠나요?'],tip:'멈추지 않는 것이 목표예요. 틀려도 박을 놓지 말고 끝까지 가요.'}
+};
+const tpl=(kind,hand)=>clone(kind==='part'?TPL[hand]:TPL[kind]);
+</script>
+
+<script>
+/* ============ 비트(메트로놈·드럼) ============ */
+const STYLE={
+  click:{n:'메트로놈'},
+  beat8:{n:'8비트',m:'4/4',g:16,K:[0,8,10],S:[4,12],H:[0,2,4,6,8,10,12,14]},
+  beat16:{n:'16비트',m:'4/4',g:16,K:[0,6,8],S:[4,12],H:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},
+  ballad:{n:'발라드',m:'4/4',g:16,K:[0,10],S:[8],H:[0,2,4,6,8,10,12,14]},
+  shuffle:{n:'셔플',m:'4/4',g:12,K:[0,6],S:[3,9],H:[0,2,3,5,6,8,9,11]},
+  swing:{n:'스윙',m:'4/4',g:12,K:[0],S:[],H:[0,3,5,6,9,11],R:[3,9]},
+  bossa:{n:'보사노바',m:'4/4',g:16,K:[0,6,8,14],S:[],R:[0,3,6,10,13],H:[0,2,4,6,8,10,12,14]},
+  waltz:{n:'왈츠',m:'3/4',g:6,K:[0],S:[],H:[2,4]},
+  slow68:{n:'6/8 슬로우',m:'6/8',g:6,K:[0],S:[3],H:[0,1,2,3,4,5]}
+};
+const METER={'4/4':{q:4,c:4},'3/4':{q:3,c:3},'2/4':{q:2,c:2},'6/8':{q:3,c:6}};
+const stylesFor=m=>Object.keys(STYLE).filter(k=>!STYLE[k].m||STYLE[k].m===m);
+const Beat=(()=>{
+  let ctx,noise,timer=null,next=0,step=0,cfg={bpm:60,style:'click',meter:'4/4'},onBeat=null;
+  function ensure(){
+    if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A();
+      noise=ctx.createBuffer(1,ctx.sampleRate*0.3,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+    if(ctx.state==='suspended')ctx.resume();
+  }
+  function tone(t,f0,f1,dur,vol,type){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+0.02);}
+  function hiss(t,dur,vol,hp){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=hp;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+dur+0.02);}
+  function grid(){const M=METER[cfg.meter]||METER['4/4'],st=STYLE[cfg.style]||STYLE.click;const n=st.g&&st.m===cfg.meter?st.g:M.c;return{M,st:st.g&&st.m===cfg.meter?st:STYLE.click,n};}
+  function fire(i,t){const {M,st,n}=grid();
+    if(st===STYLE.click){const acc=i===0,mid=cfg.meter==='6/8'&&i===3;tone(t,acc?1760:mid?1320:1100,0,0.05,acc?0.5:0.3,'triangle');}
+    else{if(st.K.includes(i))tone(t,150,48,0.16,0.9);if(st.S.includes(i)){hiss(t,0.13,0.5,1800);tone(t,210,120,0.08,0.3,'triangle');}
+      if(st.R&&st.R.includes(i))tone(t,1700,0,0.03,0.35,'triangle');if(st.H.includes(i))hiss(t,0.035,i%(n/M.c)===0?0.22:0.13,7000);}
+    const per=n/M.c;if(i%per===0&&onBeat){const b=i/per;setTimeout(()=>onBeat&&onBeat(b),Math.max(0,(t-ctx.currentTime)*1000));}
+  }
+  function tick(){const {M,n}=grid();const sd=M.q*60/cfg.bpm/n;while(next<ctx.currentTime+0.12){if(step>=n)step=0;fire(step,next);next+=sd;step++;}}
+  return{
+    get on(){return timer!==null},
+    start(){ensure();step=0;next=ctx.currentTime+0.08;clearInterval(timer);timer=setInterval(tick,25);tick();},
+    stop(){clearInterval(timer);timer=null;},
+    set(c){Object.assign(cfg,c);},
+    listen(fn){onBeat=fn;},
+    audio(){ensure();return ctx;}
+  };
+})();
+</script>
+
+<script>
+/* ============ 악보에서 줄(오선 묶음)과 세로줄 찾기 ============ */
+// 오선처럼 가로로 길게 이어진 검은 줄을 찾아 묶습니다. 반듯한 스캔·PDF에서 잘 되고, 비스듬히 찍은 사진은 못 찾을 수 있습니다.
+function detectSystems(src,per){
+  try{
+    const W=Math.min(1800,src.width),H=Math.round(src.height*W/src.width);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,W,H);
+    const px=g.getImageData(0,0,W,H).data,lum=new Uint8Array(W*H);let sum=0;
+    for(let i=0;i<W*H;i++){const l=(px[i*4]*3+px[i*4+1]*6+px[i*4+2])/10;lum[i]=l;sum+=l;}
+    const T=Math.min(170,sum/(W*H)*0.75),dark=(x,y)=>lum[y*W+x]<T;
+    const r=new Float32Array(H);let rmax=0;for(let y=0;y<H;y++){let n=0;for(let x=0;x<W;x++)if(dark(x,y))n++;r[y]=n/W;if(r[y]>rmax)rmax=r[y];}
+    const thr=Math.max(0.25,0.5*rmax),lines=[];let cur=[];
+    for(let y=0;y<H;y++){if(r[y]>thr){if(cur.length&&y-cur[cur.length-1]>1){lines.push(cur.reduce((a,b)=>a+b)/cur.length);cur=[];}cur.push(y);}}
+    if(cur.length)lines.push(cur.reduce((a,b)=>a+b)/cur.length);
+    if(lines.length<4)return[];
+    const gaps=lines.slice(1).map((v,i)=>v-lines[i]),small=gaps.filter(v=>v<H*0.03).sort((a,b)=>a-b);
+    if(!small.length)return[];
+    const s=small[Math.floor(small.length/2)],staves=[];let grp=[lines[0]];
+    gaps.forEach((v,i)=>{if(v<=1.8*s)grp.push(lines[i+1]);else{if(grp.length>=4)staves.push([grp[0],grp[grp.length-1]]);grp=[lines[i+1]];}});
+    if(grp.length>=4)staves.push([grp[0],grp[grp.length-1]]);
+    if(!staves.length)return[];
+    const sg=staves.slice(1).map((v,i)=>v[0]-staves[i][1]);let systems=[];
+    if(per>0){for(let i=0;i<staves.length;i+=per)systems.push(staves.slice(i,i+per));}
+    else if(sg.length&&Math.max(...sg)>1.4*Math.min(...sg)){const cut=(Math.max(...sg)+Math.min(...sg))/2;let a=[staves[0]];
+      sg.forEach((v,i)=>{if(v>cut){systems.push(a);a=[staves[i+1]];}else a.push(staves[i+1]);});systems.push(a);}
+    else systems=staves.map(v=>[v]);
+    const cap=2.6*4*s;
+    return systems.map((sy,k)=>{
+      const top=sy[0][0],bot=sy[sy.length-1][1];
+      const up=Math.min(cap,k>0?(top-systems[k-1][systems[k-1].length-1][1])/2:top);
+      const dn=Math.min(cap,k<systems.length-1?(systems[k+1][0][0]-bot)/2:H-bot);
+      const yy=Math.round(top);let x0=W,x1=0;for(let x=0;x<W;x++){if(dark(x,yy)||dark(x,Math.min(H-1,yy+1))||dark(x,Math.max(0,yy-1))){if(x<x0)x0=x;if(x>x1)x1=x;}}
+      if(x1<=x0){x0=0;x1=W-1;}
+      let bars=0;
+      if(sy.length>=2){const g0=Math.round(sy[0][1])+2,g1=Math.round(sy[1][0])-2;let last=-99,start=-1;const xs=[];
+        for(let x=0;x<W;x++){let n=0;for(let y=g0;y<g1;y++)if(dark(x,y))n++;if(g1>g0&&n/(g1-g0)>0.95){if(x-last>W*0.012){if(start>=0)xs.push((start+last)/2);start=x;}last=x;}}
+        if(start>=0)xs.push((start+last)/2);bars=xs.filter(x=>x>x0+W*0.03).length;}
+      const x=Math.max(0,x0/W-0.025),w=Math.min(1-x,(x1-x0)/W+0.05),y=Math.max(0,(top-up)/H),h=Math.min(1-y,(bot+dn-top+up)/H);
+      return{x:+x.toFixed(4),y:+y.toFixed(4),w:+w.toFixed(4),h:+h.toFixed(4),bars};
+    });
+  }catch(e){return[];}
+}
+function relabel(secs){
+  secs.sort((a,b)=>a.page-b.page||a.y-b.y);
+  const known=secs.length>0&&secs.every(s=>s.bars>0);let m=1;
+  secs.forEach((s,i)=>{
+    if(known){s.m0=m;s.m1=m+s.bars-1;m+=s.bars;}else{delete s.m0;delete s.m1;}
+    if(s.auto!==false)s.label=known?(s.bars===1?s.m0+'마디':s.m0+'~'+s.m1+'마디'):(i+1)+'번째 줄';
+  });
+  return secs;
+}
+function makePlan(secs,mode,goal,reps){
+  const t=f=>Math.max(40,Math.round(goal*f/2)*2),steps=[];
+  const add=(kind,hand,ids,f)=>steps.push(Object.assign({id:uid(),kind,hand,secs:ids,tempo:t(f),reps},tpl(kind,hand)));
+  secs.forEach((s,i)=>{
+    if(mode==='careful'){add('part','L',[s.id],0.5);add('part','R',[s.id],0.5);}
+    add('part','B',[s.id],0.6);
+    if(i%2===1)add('join','B',[secs[i-1].id,s.id],0.7);
+  });
+  if(secs.length>1)add('full','B',secs.map(s=>s.id),0.8);
+  return steps;
+}
+</script>
+
+<script>
+/* ============ 예시 곡(저장되지 않는 보기용) ============ */
+const EX_SECS=[0,1,2,3].map(k=>({id:'e'+(k+1),i0:k*4,i1:k*4+3,m0:k*4+1,m1:k*4+4,label:(k*4+1)+'~'+(k*4+4)+'마디'}));
+const EXAMPLE={id:'example',example:true,kind:'xml',xml:"\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?>\u003cscore-partwise version=\"3.1\">\u003cpart-list>\u003cscore-part id=\"P1\">\u003cpart-name>\u003c/part-name>\u003c/score-part>\u003c/part-list>\u003cpart id=\"P1\">\u003cmeasure number=\"1\">\u003cattributes>\u003cdivisions>2\u003c/divisions>\u003ckey>\u003cfifths>1\u003c/fifths>\u003c/key>\u003ctime>\u003cbeats>3\u003c/beats>\u003cbeat-type>4\u003c/beat-type>\u003c/time>\u003cstaves>2\u003c/staves>\u003cclef number=\"1\">\u003csign>G\u003c/sign>\u003cline>2\u003c/line>\u003c/clef>\u003cclef number=\"2\">\u003csign>F\u003c/sign>\u003cline>4\u003c/line>\u003c/clef>\u003c/attributes>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cchord/>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cchord/>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"2\">\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"3\">\u003cnote>\u003cpitch>\u003cstep>E\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>E\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>F\u003c/step>\u003calter>1\u003c/alter>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"4\">\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"5\">\u003cprint new-system=\"yes\"/>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"6\">\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"7\">\u003cnote>\u003cpitch>\u003cstep>F\u003c/step>\u003calter>1\u003c/alter>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"8\">\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003c/measure>\u003cmeasure number=\"9\">\u003cprint new-system=\"yes\"/>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"10\">\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"11\">\u003cnote>\u003cpitch>\u003cstep>E\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>E\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>F\u003c/step>\u003calter>1\u003c/alter>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"12\">\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>2\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003c/measure>\u003cmeasure number=\"13\">\u003cprint new-system=\"yes\"/>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>F\u003c/step>\u003calter>1\u003c/alter>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"14\">\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>5\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"15\">\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>1\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>B\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">begin\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>A\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">continue\u003c/beam>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>F\u003c/step>\u003calter>1\u003c/alter>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>1\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>eighth\u003c/type>\u003cstaff>1\u003c/staff>\u003cbeam number=\"1\">end\u003c/beam>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>C\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>D\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003c/measure>\u003cmeasure number=\"16\">\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>4\u003c/octave>\u003c/pitch>\u003cduration>6\u003c/duration>\u003cvoice>1\u003c/voice>\u003ctype>half\u003c/type>\u003cdot/>\u003cstaff>1\u003c/staff>\u003c/note>\u003cbackup>\u003cduration>6\u003c/duration>\u003c/backup>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>3\u003c/octave>\u003c/pitch>\u003cduration>4\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>half\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cnote>\u003cpitch>\u003cstep>G\u003c/step>\u003coctave>2\u003c/octave>\u003c/pitch>\u003cduration>2\u003c/duration>\u003cvoice>2\u003c/voice>\u003ctype>quarter\u003c/type>\u003cstaff>2\u003c/staff>\u003c/note>\u003cbarline location=\"right\">\u003cbar-style>light-heavy\u003c/bar-style>\u003c/barline>\u003c/measure>\u003c/part>\u003c/score-partwise>",pv:{page:0,x:0,y:0,w:0.9964,h:0.2489,label:'미뉴에트 첫 줄'},title:'미뉴에트 사장조',composer:'크리스티안 페촐트 · 바흐 음악 수첩',genre:'classic',era:'baroque',meter:'3/4',goal:100,
+  pages:[{data:'data:image/png;base64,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',w:1400,h:1149}],
+  sections:EX_SECS,
+  guide:{bg:'바흐가 아내 안나 막달레나를 위해 엮은 음악 수첩(1725년)에 실려 있는 곡이에요. 오랫동안 바흐의 곡으로 알려졌지만, 지금은 드레스덴의 오르가니스트 크리스티안 페촐트의 작품으로 봅니다.',
+    feel:'미뉴에트는 3박자의 우아한 궁정 춤곡이에요. 첫 박에 살짝 무게를 싣고 2·3박은 가볍게, 한 걸음씩 걷는 느낌으로 쳐요.',
+    ped:'오른손이 이웃한 음으로 걸어가는 동안 왼손의 긴 음을 함께 듣는 연습이 되는 곡이에요. 4분음표는 살짝 떼고 8분음표는 이어 치는 바로크식 표현을 처음 익히기에 좋아요.'}};
+EXAMPLE.steps=makePlan(EX_SECS,'careful',100,5).map((s,i)=>Object.assign(s,{id:'x'+i}));
+
+/* ============ 상태와 저장 ============ */
+const S={view:'home',pid:null,si:0,pieces:[],loaded:false,mode:'wait',slow:false,ai:null,style:null,form:{},draft:null,re:null};
+const store={db:null,assets:null,sample:null,limits:null};
+const TMP={},writeQ={};
+let PROG={};try{PROG=JSON.parse(localStorage.getItem('bps-progress')||'{}')||{};}catch(e){}
+const saveProg=()=>{try{localStorage.setItem('bps-progress',JSON.stringify(PROG));}catch(e){}};
+function prog(pid,sid){const a=PROG[pid]||(PROG[pid]={});return a[sid]||(a[sid]={n:0,ck:[false,false]});}
+const allPieces=()=>S.pieces.concat([EXAMPLE]);
+const piece=id=>allPieces().find(p=>p.id===id);
+const cur=()=>piece(S.pid);
+const sec=(p,id)=>p.sections.find(s=>s.id===id);
+const pageSrc=pg=>pg.data||pg.tmp||(pg.asset?(TMP[pg.asset]||'/_blob/'+pg.asset):'');
+function stepName(p,st){
+  if(st.name)return st.name;if(st.kind==='full')return'처음부터 끝까지';
+  const ss=st.secs.map(id=>sec(p,id)).filter(Boolean);if(!ss.length)return'구간';
+  if(ss.length===1)return ss[0].label;
+  if(ss.every(s=>s.m0))return ss[0].m0+'~'+ss[ss.length-1].m1+'마디';
+  return ss.map(s=>s.label).join(' + ');
+}
+const pvOf=p=>p.pv||(p.kind!=='xml'&&p.sections[0])||null;
+const stepSub=st=>st.kind==='join'?'이어 치기':st.kind==='full'?'전체':HAND[st.hand].s;
+function doneCount(p){return p.steps.filter(st=>prog(p.id,st.id).n>=st.reps).length;}
+function savePiece(p){
+  if(p.example)return;
+  const i=S.pieces.findIndex(x=>x.id===p.id);if(i>=0)S.pieces[i]=p;else S.pieces.unshift(p);
+  if(!store.db||p.local)return;
+  const body=clone(p);delete body.id;body.pages.forEach(pg=>delete pg.tmp);body.updatedAt=Date.now();
+  writeQ[p.id]=(writeQ[p.id]||Promise.resolve()).then(()=>store.db.doc('pieces/'+p.id).set(body)).catch(()=>toast('저장하지 못했어요. 잠시 뒤에 다시 해 주세요.'));
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200);}
+function ask(msg,ok){return new Promise(res=>{const d=$('#dlg');
+  d.innerHTML='<div class="scrim"></div><div class="dl" role="alertdialog"><p></p><div class="row"><button class="btn w s" data-act="dlgNo">취소</button><button class="btn s" data-act="dlgOk"></button></div></div>';
+  $('p',d).textContent=msg;$('[data-act=dlgOk]',d).textContent=ok||'확인';d.classList.add('on');ask.res=v=>{d.classList.remove('on');d.innerHTML='';res(v);};});}
+</script>
+
+<script>
+/* ============ 화면 그리기 ============ */
+function cropHTML(p,s){const pg=p.pages[s.page];if(!pg)return'';const ar=(s.w*pg.w)/(s.h*pg.h);
+  return'<div class="crop" style="aspect-ratio:'+ar.toFixed(4)+'"><img src="'+esc(pageSrc(pg))+'" alt="'+esc(s.label)+' 악보" style="width:'+(100/s.w).toFixed(3)+'%;left:'+(-s.x/s.w*100).toFixed(3)+'%;top:'+(-s.y/s.h*100).toFixed(3)+'%"></div>';}
+function render(){
+  const a=$('#app');a.classList.toggle('wide',S.view==='practice'&&!!cur());
+  a.innerHTML=S.view==='piece'&&cur()?vPiece():S.view==='practice'&&cur()?vPractice():vHome();
+  if(S.view==='practice'&&cur())afterPractice();
+}
+function vHome(){
+  const list=allPieces();
+  return'<div class="top"><div class="brand"><i></i>베에르 연습쌤 <small>시험판</small></div></div>'+
+  '<h1>내가 치면<br><em>악보가 따라와요</em></h1>'+
+  '<p class="lead">피아노 소리를 듣고 악보 위 막대가 따라가요. 왼손, 오른손, 두 손 순서로 나누어 연습해요.</p>'+
+  '<button class="cta" data-act="new"><span class="plus">+</span><span><b>새 곡 넣기</b><span>악보 사진 또는 PDF</span></span></button>'+
+  (S.mode==='local'?'<div class="note">지금 이 화면에서는 저장이 되지 않아요. 넣은 곡은 화면을 닫으면 사라집니다.</div>':'')+
+  (S.slow?'<div class="note">저장된 곡을 아직 불러오지 못했어요. 연결을 기다리는 중입니다.</div>':'')+
+  '<h2>'+(S.pieces.length?'내 곡':'먼저 예시 곡으로 둘러보세요')+'</h2>'+
+  list.map(p=>{const d=doneCount(p),n=p.steps.length;return'<button class="piece" data-act="open" data-id="'+esc(p.id)+'">'+
+    (pvOf(p)?'<div class="pv">'+cropHTML(p,pvOf(p))+'</div>':'')+'<div class="bd">'+
+    '<div class="row">'+(p.example?'<span class="chip ex">예시</span>':'')+(p.kind==='xml'?'<span class="chip fo">소리 따라가기</span>':'')+'<span class="chip">'+esc(GENRE[p.genre]?.n||'곡')+(p.genre==='classic'&&ERA[p.era]?' · '+ERA[p.era].n:'')+'</span><span class="chip">'+esc(p.meter)+'</span></div>'+
+    '<p class="ttl">'+esc(p.title)+'</p>'+(p.composer?'<p class="by">'+esc(p.composer)+'</p>':'')+
+    '<div class="bar"><i style="width:'+(n?d/n*100:0)+'%"></i></div><p class="by">'+n+'단계 중 '+d+'단계 끝</p></div></button>';}).join('');
+}
+function vPiece(){
+  const p=cur(),d=doneCount(p),n=p.steps.length,g=p.guide||{},gn=p.genre==='classic'?ERA[p.era]:GENRE_NOTE[p.genre],ro=p.example;
+  const hasStory=g.bg||g.feel||g.ped;
+  return'<div class="top"><button class="ib" data-act="home" aria-label="곡 목록으로">'+IC.back+'</button><span class="sp"></span>'+
+   (ro?'':'<button class="btn w s" data-act="editInfo">곡 정보</button>')+'</div>'+
+  '<section class="hero"><div class="row">'+(ro?'<span class="chip ex">예시</span>':'')+(p.kind==='xml'?'<span class="chip fo">소리 따라가기</span>':'')+'<span class="chip">'+esc(GENRE[p.genre]?.n||'곡')+(p.genre==='classic'&&ERA[p.era]?' · '+ERA[p.era].n:'')+'</span><span class="chip">'+esc(p.meter)+'</span><span class="chip">목표 ♩='+esc(p.goal)+'</span></div>'+
+   '<p class="ttl">'+esc(p.title)+'</p>'+(p.composer?'<p class="by">'+esc(p.composer)+'</p>':'')+
+   '<div class="bar"><i style="width:'+(n?d/n*100:0)+'%"></i></div>'+
+   '<button class="btn g wide" data-act="start"'+(n?'':' disabled')+'>'+(d===0?'연습 시작':d>=n?'처음부터 다시 보기':'이어서 연습 · '+(d+1)+'단계')+'</button></section>'+
+  '<h2>곡 이야기</h2><section class="card story"><dl style="margin:0">'+
+   (gn?'<dt>'+esc(p.genre==='classic'?ERA[p.era].n+' 시대 음악':GENRE[p.genre].n)+'</dt><dd>'+esc(gn.about)+'</dd><dt>이렇게 쳐요</dt><dd>'+esc(gn.play)+'</dd>':'')+
+   (g.bg?'<dt>이 곡의 배경</dt><dd>'+esc(g.bg)+'</dd>':'')+(g.feel?'<dt>이런 느낌으로</dt><dd>'+esc(g.feel)+'</dd>':'')+(g.ped?'<dt>무엇을 배우는 곡일까</dt><dd>'+esc(g.ped)+'</dd>':'')+
+   '</dl>'+(!hasStory&&!gn?'<p class="hint">아직 이 곡 이야기가 없어요.</p>':'')+
+   (g.ai?'<p class="ai">AI가 쓴 초안이에요. 사실과 다른 곳이 있을 수 있으니 읽어 보고 고쳐 주세요.</p>':'')+
+   (ro?'':'<div class="row" style="margin-top:14px">'+(store.sample?'<button class="btn s" data-act="ai"'+(S.ai?' disabled':'')+'>'+(S.ai?'<span class="spin"></span><span id="aiMsg">'+esc(S.ai.msg)+'</span>':'AI 쌤에게 초안 받기')+'</button>':'')+
+     (S.ai?'<button class="btn w s" data-act="aiStop">멈추기</button>':'<button class="btn w s" data-act="editGuide">'+(hasStory?'고치기':'직접 쓰기')+'</button>')+'</div>'+
+     (store.sample&&!S.ai?'<p class="hint" style="margin-top:8px">곡 이야기와 단계별 연습법을 써 줘요. 30초~1분쯤 걸리고, 직접 고친 내용은 건드리지 않아요.</p>':''))+
+  '</section>'+
+  '<h2>연습 단계 '+n+'개</h2><div class="steps">'+p.steps.map((st,i)=>{const pr=prog(p.id,st.id),dn=pr.n>=st.reps;
+    return'<div class="st"><button class="go" data-act="step" data-i="'+i+'"><span class="no dot '+st.hand+(dn?' done':'')+'">'+(dn?'✓':i+1)+'</span><span class="tx"><div class="nm">'+esc(stepName(p,st))+'</div><div class="sb">'+esc(stepSub(st))+' · ♩='+st.tempo+' · '+Math.min(pr.n,st.reps)+'/'+st.reps+'번</div></span></button>'+
+     (ro?'':'<button class="ed" data-act="editStep" data-i="'+i+'" aria-label="'+(i+1)+'단계 고치기">'+IC.edit+'</button>')+'</div>';}).join('')+'</div>'+
+  (ro?'<p class="hint">예시 곡은 고칠 수 없어요. 내 악보를 넣으면 단계마다 이름, 손, 빠르기, 횟수, 문구를 모두 고칠 수 있어요.</p>':
+   '<div class="row"><button class="btn w s" data-act="addStep">단계 추가</button>'+(p.kind==='xml'?'':'<button class="btn w s" data-act="regions">악보 구간 고치기</button>')+'</div>')+
+  (d>0?'<div class="row"><button class="btn w s" data-act="resetProg">연습 횟수 처음으로</button></div>':'');
+}
+function vPractice(){
+  const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id),bpm=pr.t||st.tempo,sty=S.style||p.beat||GENRE[p.genre]?.beat||'click';
+  const styles=stylesFor(p.meter),dots=METER[p.meter]?.c||4,last=S.si>=p.steps.length-1,dn=pr.n>=st.reps;
+  return'<div class="top"><button class="ib" data-act="pback" aria-label="단계 목록으로">'+IC.x+'</button><span class="tl sp">'+esc(p.title)+'</span><span class="chip">'+(S.si+1)+' / '+p.steps.length+'</span></div>'+
+  '<div class="segs">'+p.steps.map((x,i)=>'<span class="seg-p '+x.hand+(prog(p.id,x.id).n>=x.reps?' done':'')+(i===S.si?' now':'')+'"></span>').join('')+'</div>'+
+  '<div class="ph"><span class="hand '+st.hand+'">'+esc(stepSub(st))+'</span><span class="nm">'+esc(stepName(p,st))+'</span>'+(p.kind==='xml'?'<span class="sp"></span><div class="zb"><button data-act="zOut" aria-label="악보 작게">−</button><button data-act="zIn" aria-label="악보 크게">+</button></div>':'')+'</div>'+
+  (p.kind==='xml'?'<div class="paper" id="paper"><div class="osbox" id="osmd"></div></div>'+
+    '<section class="card fol"><div class="row"><button class="btn g" data-act="fMic" id="fMic">내 소리 따라가기</button>'+(navigator.requestMIDIAccess?'<button class="btn" data-act="fMidi" id="fMidi">미디 건반 따라가기</button>':'')+'<button class="btn w" data-act="fDemo" id="fDemo">들어 보기</button></div>'+
+    '<p class="fst" id="fStat">악보를 그리는 중이에요…</p><div class="row" id="fSkipRow" hidden><button class="btn w s" data-act="fSkip">이 음 건너뛰기</button></div></section>'
+   :'<div class="paper">'+st.secs.map(id=>sec(p,id)).filter(Boolean).map(s=>cropHTML(p,s)).join('')+'<button class="zm" data-act="zoom">크게 보기</button></div>')+
+  '<div class="cols"><div class="colx"><h2>비트에 맞춰 치기</h2><section class="card beat"><div class="r1"><button class="play" data-act="beat" aria-label="비트 켜기·끄기" id="playBtn">'+(Beat.on?IC.stop:IC.play)+'</button>'+
+    '<div class="tempo"><button class="pm" data-act="tminus" aria-label="느리게">−</button><span>♩=</span><b id="bpm">'+bpm+'</b><button class="pm" data-act="tplus" aria-label="빠르게">+</button></div></div>'+
+    '<div class="dots" id="dots">'+Array.from({length:dots},()=>'<i></i>').join('')+'</div>'+
+    (styles.length>1?'<div class="chips">'+styles.map(k=>'<button class="pick'+(k===sty?' on':'')+'" data-act="style" data-val="'+k+'">'+STYLE[k].n+'</button>').join('')+'</div>':'')+
+  '</section></div>'+
+  '<div class="colx"><h2>이렇게 연습해요</h2><section class="card"><ol class="ol">'+st.order.map((t,i)=>'<li><b>'+(i+1)+'</b><span>'+esc(t)+'</span></li>').join('')+'</ol></section></div>'+
+  '<div class="colx"><h2>스스로 점검</h2><section class="card" style="padding:10px 18px">'+st.checks.map((t,i)=>'<button class="ck" data-act="ck" data-i="'+i+'" aria-pressed="'+(pr.ck[i]?'true':'false')+'"><i>'+IC.check+'</i><span>'+esc(t)+'</span></button>').join('')+'</section>'+
+  (st.tip?'<div class="tip"><small>쌤의 한마디</small>'+esc(st.tip)+'</div>':'')+'</div></div>'+
+  '<div class="dock '+st.hand+'"><div class="r1"><div class="ring" id="ring"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36"/><circle class="v" cx="42" cy="42" r="36" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg><div><span><b id="cnt">0</b><small id="of">/ '+st.reps+'번</small></span></div></div>'+
+    '<button class="tap" data-act="inc" id="tapBtn">한 번 쳤어요<small id="tapSub">칠 때마다 눌러요</small></button></div>'+
+   '<div class="r2"><span class="lb">목표</span>'+[5,10,15,20].map(v=>'<button class="rp'+(st.reps===v?' on':'')+'" data-act="reps" data-val="'+v+'">'+v+'</button>').join('')+
+    '<span class="sp"></span><button class="nav" data-act="dec" aria-label="한 번 빼기">−1</button>'+(S.si>0?'<button class="nav" data-act="prev">이전</button>':'')+
+    '<button class="nav'+(dn?' hot':'')+'" data-act="next" id="nextBtn">'+(last?'끝내기':'다음')+'</button></div></div>';
+}
+function paintCount(pop){
+  const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id),n=Math.min(pr.n,st.reps),dn=pr.n>=st.reps;
+  $('#cnt').textContent=n;$('#of').textContent='/ '+st.reps+'번';
+  $('#ring .v').style.strokeDashoffset=(226.2*(1-n/st.reps)).toFixed(1);
+  $('#tapSub').textContent=dn?'목표를 채웠어요. 다음 단계로!':(st.reps-n)+'번 남았어요';
+  $('#nextBtn').classList.toggle('hot',dn);
+  if(pop){const r=$('#ring');r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop');}
+}
+function afterPractice(){
+  paintCount(false);
+  Beat.listen(b=>{const ds=document.querySelectorAll('#dots i');ds.forEach((d,i)=>{d.classList.toggle('on',i===b);d.classList.toggle('a',i===b&&b===0);});});
+  if(cur().kind==='xml')initScore();
+}
+function applyBeat(){const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id);Beat.set({bpm:pr.t||st.tempo,style:S.style||p.beat||GENRE[p.genre]?.beat||'click',meter:p.meter});}
+function go(view,extra){Beat.stop();stopAll();F.osmd=null;F.ready=false;F.token=null;Object.assign(S,extra||{},{view});render();window.scrollTo(0,0);}
+</script>
+
+<script>
+/* ============ 시트(아래에서 올라오는 창) ============ */
+function openSheet(html,full){const s=$('#sheet'),keep=openSheet.keep&&$('.sh',s)?$('.sh',s).scrollTop:0;openSheet.keep=false;s.innerHTML='<div class="scrim" data-act="'+(full?'':'sheetClose')+'"></div><div class="sh'+(full?' full':'')+'">'+html+'</div>';s.classList.add('on');if(keep)$('.sh',s).scrollTop=keep;}
+function closeSheet(){const s=$('#sheet');s.classList.remove('on');s.innerHTML='';S.re=null;}
+const hd=(t,act)=>'<div class="hd"><b>'+esc(t)+'</b><button class="ib" data-act="'+(act||'sheetClose')+'" aria-label="닫기">'+IC.x+'</button></div>';
+const segHTML=(name,opts,val)=>'<div class="sg" data-seg="'+name+'">'+opts.map(o=>'<button type="button" class="pick'+(String(o[0])===String(val)?' on':'')+'" data-act="seg" data-val="'+esc(o[0])+'">'+esc(o[1])+'</button>').join('')+'</div>';
+const segVal=name=>{const el=$('[data-seg="'+name+'"] .pick.on');return el?el.dataset.val:null;};
+const val=id=>{const el=document.getElementById(id);return el?el.value.trim():'';};
+function infoFields(f){
+  return'<div class="f"><label for="fTitle">곡 제목</label><input type="text" id="fTitle" value="'+esc(f.title||'')+'" placeholder="예: 소나티네 Op.36 No.1"></div>'+
+  '<div class="f"><label for="fComp">작곡가 또는 가수</label><input type="text" id="fComp" value="'+esc(f.composer||'')+'" placeholder="예: 클레멘티"></div>'+
+  '<div class="f"><span class="lb">어떤 곡인가요</span>'+segHTML('genre',Object.keys(GENRE).map(k=>[k,GENRE[k].n]),f.genre||'classic')+'</div>'+
+  '<div class="f" id="eraWrap"'+((f.genre||'classic')==='classic'?'':' hidden')+'><span class="lb">시대</span>'+segHTML('era',Object.keys(ERA).map(k=>[k,ERA[k].n]).concat([['','모르겠어요']]),f.era??'classical')+'</div>'+
+  '<div class="f"><span class="lb">박자</span>'+segHTML('meter',Object.keys(METER).map(k=>[k,k]),f.meter||'4/4')+'</div>'+
+  '<div class="f"><label for="fGoal">목표 빠르기 (♩=)</label><input type="number" id="fGoal" inputmode="numeric" min="40" max="220" value="'+esc(f.goal||100)+'"></div>'+
+  '<div class="f"><span class="lb">배우는 사람</span>'+segHTML('level',[['처음','처음'],['초급','초급'],['중급','중급'],['고급','고급']],f.level||'초급')+'</div>';
+}
+function readInfo(){return{title:val('fTitle'),composer:val('fComp'),genre:segVal('genre')||'classic',era:segVal('era')||'',meter:segVal('meter')||'4/4',goal:Math.min(220,Math.max(40,parseInt(val('fGoal'),10)||100)),level:segVal('level')||'초급'};}
+
+/* ----- 새 곡 넣기 3단계 ----- */
+function wizard(){
+  const d=S.draft,n=d.step;
+  let body='';
+  if(n===1)body='<p class="lead">곡 이름과 종류를 알려 주세요. 종류에 따라 설명과 비트가 달라져요.</p>'+infoFields(d.info)+'<button class="btn g wide" data-act="wNext">다음 · 악보 넣기</button>';
+  if(n===2)body='<p class="lead">악보를 넣어 주세요. 넣는 파일에 따라 할 수 있는 일이 달라요.</p>'+
+    '<div class="card" style="font-size:14.5px;line-height:1.6"><b>악보 파일(MusicXML)</b>을 넣으면 치는 소리를 듣고 악보가 따라가요.<br><b>사진·PDF</b>를 넣으면 악보 조각을 보며 횟수만 세요. 사진만으로는 음을 정확히 알 수 없어서 따라가지 못해요.</div>'+
+    '<div class="drop"><b>'+(d.busy?'읽는 중이에요…':'악보 고르기')+'</b><span>악보 파일(.musicxml .mxl .xml) 또는 사진·PDF</span><input type="file" id="fFiles" accept=".musicxml,.mxl,.xml,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,text/xml,application/xml,image/*,application/pdf" multiple aria-label="악보 파일 고르기"></div>'+
+    (d.xml?'<div class="card row" style="justify-content:space-between"><span><b>따라가는 악보</b> · 마디 '+d.nums.length+'개</span><button class="btn red s" data-act="rmXml">빼기</button></div>':'')+
+    (d.pages.length?'<div class="thumbs">'+d.pages.map((pg,i)=>'<div class="th"><img src="'+esc(pg.tmp)+'" alt="악보 '+(i+1)+'쪽"><em>'+(i+1)+'쪽</em><button data-act="rmPage" data-i="'+i+'" aria-label="'+(i+1)+'쪽 빼기">×</button></div>').join('')+'</div>':'')+
+    '<div class="row"><button class="btn w" data-act="wPrev">이전</button><button class="btn g" style="flex:1" data-act="wNext"'+((d.pages.length||d.xml)&&!d.busy?'':' disabled')+'>다음 · 구간 나누기</button></div>';
+  if(n===3&&d.xml)body='<p class="lead">마디 '+d.nums.length+'개짜리 악보예요. 몇 마디씩 끊어서 연습할지 골라 주세요.</p>'+
+    '<div class="f"><span class="lb">몇 마디씩</span>'+segHTML('per',[[2,'2마디'],[4,'4마디'],[8,'8마디']],d.per)+'</div>'+
+    '<div class="f"><span class="lb">나누는 방식</span>'+segHTML('mode',[['careful','꼼꼼히 · 왼손 → 오른손 → 두 손'],['quick','빠르게 · 두 손만']],d.mode)+'</div>'+
+    '<div class="f"><span class="lb">단계마다 몇 번씩</span>'+segHTML('reps',[[5,'5번'],[10,'10번'],[15,'15번'],[20,'20번']],d.reps)+'</div>'+
+    '<div class="row"><button class="btn w" data-act="wPrev">이전</button><button class="btn g" style="flex:1" data-act="wCreate"'+(d.busy?' disabled':'')+'>'+(d.busy?'<span class="spin"></span>'+esc(d.busy):'연습 만들기')+'</button></div>';
+  else if(n===3)body='<p class="lead">'+(d.sections.length?'줄 '+d.sections.length+'개를 찾았어요. 상자를 누르면 크기를 고칠 수 있어요.':'줄을 찾지 못했어요. 구간 추가를 눌러 직접 상자를 그려 주세요.')+'</p>'+
+    regionHTML()+
+    '<div class="f"><span class="lb">나누는 방식</span>'+segHTML('mode',[['careful','꼼꼼히 · 왼손 → 오른손 → 두 손'],['quick','빠르게 · 두 손만']],d.mode)+'</div>'+
+    '<div class="f"><span class="lb">단계마다 몇 번씩</span>'+segHTML('reps',[[5,'5번'],[10,'10번'],[15,'15번'],[20,'20번']],d.reps)+'</div>'+
+    '<div class="row"><button class="btn w" data-act="wPrev">이전</button><button class="btn g" style="flex:1" data-act="wCreate"'+(d.sections.length&&!d.busy?'':' disabled')+'>'+(d.busy?'<span class="spin"></span>'+esc(d.busy):'연습 만들기')+'</button></div>';
+  openSheet(hd('새 곡 넣기','wClose')+'<div class="wz">'+[1,2,3].map(i=>'<i class="'+(i<=n?'on':'')+'"></i>').join('')+'</div>'+body,true);
+  if(n===3&&!d.xml)bindRegion();
+}
+function keepWizard(){const d=S.draft;if(!d)return;if(d.step===1)d.info=readInfo();if(d.step===3){d.mode=segVal('mode')||d.mode;d.reps=+(segVal('reps')||d.reps);if(d.xml)d.per=+(segVal('per')||d.per);}}
+function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=src;});}
+function pageFromCanvas(cv){return new Promise(res=>cv.toBlob(b=>res({blob:b,tmp:URL.createObjectURL(b),w:cv.width,h:cv.height,found:detectSystems(cv,0)}),'image/jpeg',0.86));}
+async function imgPage(file){const u=URL.createObjectURL(file);try{const im=await loadImg(u),k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight));
+  const cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+  return[await pageFromCanvas(cv)];}finally{URL.revokeObjectURL(u);}}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.appendChild(s);});}
+async function pdfPages(file){
+  const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if(!window.pdfjsLib){await loadScript(base+'pdf.min.js');await loadScript(base+'pdf.worker.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';}
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[];
+  for(let i=1;i<=Math.min(doc.numPages,12);i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1600/v0.width});
+    const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:g,viewport:vp}).promise;out.push(await pageFromCanvas(cv));}
+  return out;
+}
+const isXmlFile=f=>/\.(musicxml|mxl|xml)$/i.test(f.name);
+async function readXml(f){
+  if(!/\.mxl$/i.test(f.name))return f.text();
+  if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  const z=await window.JSZip.loadAsync(await f.arrayBuffer());let path=null;const c=z.file('META-INF/container.xml');
+  if(c){const m=(await c.async('string')).match(/full-path="([^"]+)"/);if(m)path=m[1];}
+  if(!path||!z.file(path))path=Object.keys(z.files).find(k=>/\.(musicxml|xml)$/i.test(k)&&!/^META-INF/i.test(k));
+  return z.file(path).async('string');
+}
+function xmlInfo(xml){
+  const d=new DOMParser().parseFromString(xml,'application/xml');if(d.querySelector('parsererror'))throw new Error('xml');
+  const part=d.querySelector('score-partwise > part');if(!part)throw new Error('part');
+  const nums=[...part.children].filter(e=>e.tagName==='measure').map((m,i)=>m.getAttribute('number')||String(i+1));if(!nums.length)throw new Error('measure');
+  const tx=q=>{const e=d.querySelector(q);return e?e.textContent.trim():'';},b=tx('time > beats'),bt=tx('time > beat-type');
+  return{nums,title:tx('work-title')||tx('movement-title'),composer:tx('creator[type="composer"]'),meter:b&&bt?b+'/'+bt:''};
+}
+function xmlSections(nums,per){
+  const out=[],pick=nums[0]==='0'?1:0;let i=0;
+  while(i<nums.length){const i1=Math.min(nums.length-1,i+per-1+(i===0?pick:0)),a=nums[i],b=nums[i1];
+    out.push({id:uid(),i0:i,i1,m0:+a||0,m1:+b||0,label:(a==='0'?'처음':a)+(i1>i?'~'+b:'')+'마디'});i=i1+1;}
+  return out;
+}
+async function addFiles(files){
+  const d=S.draft;d.busy=true;wizard();let bad=0;
+  const xf=files.find(isXmlFile);
+  if(xf){try{const xml=await readXml(xf),info=xmlInfo(xml);d.xml=xml;d.nums=info.nums;d.pages=[];d.sections=[];
+      if(info.meter&&METER[info.meter])d.info.meter=info.meter;if(!d.info.composer&&info.composer)d.info.composer=info.composer;}
+    catch(e){toast('이 악보 파일은 읽지 못했어요. MusicXML로 내보낸 파일인지 확인해 주세요.');}
+    d.busy=false;if(S.draft===d&&d.step===2)wizard();return;}
+  for(const f of files){try{const pages=(f.type==='application/pdf'||/\.pdf$/i.test(f.name))?await pdfPages(f):await imgPage(f);pages.forEach(pg=>{if(d.pages.length<12)d.pages.push(pg);});}catch(e){bad++;}}
+  d.busy=false;draftSections();if(S.draft===d&&d.step===2)wizard();
+  if(bad)toast('읽지 못한 파일이 '+bad+'개 있어요. 사진(JPG·PNG)이나 PDF로 다시 넣어 주세요.');
+}
+function draftSections(){const d=S.draft;d.sections=[];d.pages.forEach((pg,pi)=>pg.found.forEach(r=>d.sections.push(Object.assign({id:uid(),page:pi},r))));relabel(d.sections);}
+async function createPiece(){
+  const d=S.draft;keepWizard();
+  const p=Object.assign({id:uid(),createdAt:Date.now(),pages:[],guide:{}},d.info);if(!p.title)p.title='제목 없는 곡';
+  if(d.xml){
+    p.kind='xml';p.sections=xmlSections(d.nums,d.per);XMLC[p.id]=d.xml;
+    if(store.db){const ch=[];for(let i=0;i<d.xml.length;i+=60000)ch.push(d.xml.slice(i,i+60000));p.xmlN=ch.length;
+      try{for(let k=0;k<ch.length;k++){d.busy='악보 저장 중 '+(k+1)+'/'+ch.length;wizard();await store.db.doc('pieces/'+p.id+'/xml/c'+String(k).padStart(3,'0')).set({t:ch[k]});}}
+      catch(e){d.busy=false;wizard();toast('악보를 저장하지 못했어요. 잠시 뒤에 다시 해 주세요.');return;}
+    }else p.local=true;
+    p.steps=makePlan(p.sections,d.mode,p.goal,d.reps);savePiece(p);S.draft=null;closeSheet();go('piece',{pid:p.id});
+    toast(p.local?'만들었어요. 이 화면에서는 저장되지 않아요.':'연습 '+p.steps.length+'단계를 만들었어요.');return;
+  }
+  const canSave=!!(store.db&&store.assets);
+  try{
+    for(let i=0;i<d.pages.length;i++){const pg=d.pages[i];
+      if(canSave){d.busy='악보 올리는 중 '+(i+1)+'/'+d.pages.length;wizard();
+        const a=await store.assets.upload(new File([pg.blob],'score-'+(i+1)+'.jpg',{type:'image/jpeg'}));TMP[a.id]=pg.tmp;p.pages.push({asset:a.id,w:pg.w,h:pg.h});}
+      else p.pages.push({tmp:pg.tmp,w:pg.w,h:pg.h});}
+  }catch(e){d.busy=false;wizard();toast('악보를 올리지 못했어요. 잠시 뒤에 다시 해 주세요.');return;}
+  if(!canSave)p.local=true;
+  p.sections=d.sections.map(s=>{const o=clone(s);return o;});relabel(p.sections);
+  p.steps=makePlan(p.sections,d.mode,p.goal,d.reps);
+  savePiece(p);S.draft=null;closeSheet();go('piece',{pid:p.id});
+  toast(canSave?'연습 '+p.steps.length+'단계를 만들었어요.':'만들었어요. 이 화면에서는 저장되지 않아요.');
+}
+
+/* ----- 구간 상자 고르기(새 곡·기존 곡 공통) ----- */
+function reCtx(){return S.re;}
+function regionHTML(){
+  const c=reCtx(),pg=c.pages[c.pi],on=c.sections.find(s=>s.id===c.sel);
+  return'<div class="re-page" id="rePage"><img src="'+esc(pageSrc(pg))+'" alt="악보 '+(c.pi+1)+'쪽" draggable="false">'+
+    c.sections.filter(s=>s.page===c.pi).map(s=>'<div class="re-box'+(s.id===c.sel?' on':'')+'" data-sid="'+s.id+'" style="left:'+s.x*100+'%;top:'+s.y*100+'%;width:'+s.w*100+'%;height:'+s.h*100+'%"><b>'+esc(s.label)+'</b>'+(s.id===c.sel?'<i data-h="tl"></i><i data-h="br"></i>':'')+'</div>').join('')+'</div>'+
+  (c.pages.length>1?'<div class="row" style="justify-content:center"><button class="btn w s" data-act="rePrev"'+(c.pi>0?'':' disabled')+'>앞 쪽</button><span class="chip">'+(c.pi+1)+' / '+c.pages.length+'쪽</span><button class="btn w s" data-act="reNext"'+(c.pi<c.pages.length-1?'':' disabled')+'>뒤 쪽</button></div>':'')+
+  (on?'<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="f"><label for="reLabel">이 구간 이름</label><input type="text" id="reLabel" value="'+esc(on.label)+'"></div>'+
+     '<div class="f"><span class="lb">마디 수 (자동으로 센 숫자가 틀리면 고쳐 주세요)</span><div class="row"><button class="pm" data-act="reBars" data-d="-1" aria-label="마디 수 줄이기">−</button><b style="font-size:22px;min-width:2ch;text-align:center">'+(on.bars||'?')+'</b><button class="pm" data-act="reBars" data-d="1" aria-label="마디 수 늘리기">+</button><span class="sp" style="flex:1"></span><button class="btn red s" data-act="reDel">이 구간 빼기</button></div></div></div>':
+     '<p class="hint">상자를 누르면 이름, 마디 수, 크기를 고칠 수 있어요. 흰 동그라미를 끌면 크기가 바뀌어요.</p>')+
+  '<div class="row"><button class="btn w s" data-act="reAdd">구간 추가</button>'+(c.canDetect?'<button class="btn w s" data-act="reDetect" data-per="0">줄 다시 찾기</button><button class="btn w s" data-act="reDetect" data-per="1">한 줄씩</button><button class="btn w s" data-act="reDetect" data-per="2">두 줄씩</button>':'')+'</div>';
+}
+function refreshRegion(){openSheet.keep=true;if(S.draft&&S.draft.step===3){keepWizard();wizard();}else regionSheet();}
+function bindRegion(){
+  const page=$('#rePage'),c=reCtx();if(!page)return;let drag=null;
+  page.addEventListener('pointerdown',e=>{
+    const box=e.target.closest('.re-box');
+    if(!box){if(c.sel){keepLabel();c.sel=null;refreshRegion();}return;}
+    if(box.dataset.sid!==c.sel){keepLabel();c.sel=box.dataset.sid;refreshRegion();return;}
+    const s=c.sections.find(x=>x.id===c.sel),r=page.getBoundingClientRect();
+    drag={s,box,mode:e.target.dataset.h||'move',x:e.clientX,y:e.clientY,o:{x:s.x,y:s.y,w:s.w,h:s.h},W:r.width,H:r.height};
+    page.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  page.addEventListener('pointermove',e=>{
+    if(!drag)return;const dx=(e.clientX-drag.x)/drag.W,dy=(e.clientY-drag.y)/drag.H,o=drag.o,s=drag.s,cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+    if(drag.mode==='move'){s.x=cl(o.x+dx,0,1-o.w);s.y=cl(o.y+dy,0,1-o.h);}
+    else if(drag.mode==='br'){s.w=cl(o.w+dx,0.08,1-o.x);s.h=cl(o.h+dy,0.03,1-o.y);}
+    else{const nx=cl(o.x+dx,0,o.x+o.w-0.08),ny=cl(o.y+dy,0,o.y+o.h-0.03);s.w=o.x+o.w-nx;s.h=o.y+o.h-ny;s.x=nx;s.y=ny;}
+    Object.assign(drag.box.style,{left:s.x*100+'%',top:s.y*100+'%',width:s.w*100+'%',height:s.h*100+'%'});
+  });
+  const end=()=>{if(drag){['x','y','w','h'].forEach(k=>drag.s[k]=+drag.s[k].toFixed(4));drag=null;c.dirty=true;}};
+  page.addEventListener('pointerup',end);page.addEventListener('pointercancel',end);
+}
+function keepLabel(){const c=reCtx(),el=document.getElementById('reLabel');if(!c||!el||!c.sel)return;const s=c.sections.find(x=>x.id===c.sel);if(s&&el.value.trim()&&el.value.trim()!==s.label){s.label=el.value.trim();s.auto=false;c.dirty=true;}}
+function regionSheet(){
+  const c=reCtx();
+  openSheet(hd('악보 구간 고치기','reCancel')+'<p class="lead">상자가 연습 화면에 보이는 악보 조각이에요.</p>'+regionHTML()+'<button class="btn g wide" data-act="reSave">저장</button>',true);
+  bindRegion();
+}
+</script>
+
+<script>
+/* ============ AI 쌤(초안 쓰기) ============ */
+async function cropBlob(p,s){
+  const pg=p.pages[s.page],im=await loadImg(pageSrc(pg)),sw=s.w*im.naturalWidth,sh=s.h*im.naturalHeight,k=Math.min(1,1200/sw);
+  const cv=document.createElement('canvas');cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);cv.getContext('2d').drawImage(im,s.x*im.naturalWidth,s.y*im.naturalHeight,sw,sh,0,0,cv.width,cv.height);
+  return new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.85);}catch(e){rej(e);}});
+}
+const AI_ERR={not_granted:'AI 사용을 허락하지 않아서 쓸 수 없어요.',rate_limited:'지금은 AI를 너무 많이 썼어요. 조금 뒤에 다시 눌러 주세요.',session_expired:'다시 로그인한 뒤에 눌러 주세요.',refused:'AI가 이 내용은 쓰지 못했어요.',invalid_json:'AI 답을 읽지 못했어요. 한 번 더 눌러 주세요.',prompt_too_large:'내용이 너무 길어요. 단계를 줄인 뒤 다시 해 주세요.'};
+async function askAI(){
+  const p=cur(),sample=store.sample;if(!sample||!p||p.example||S.ai)return;
+  const ctl=new AbortController();S.ai={msg:'악보를 보는 중…',ctl};render();
+  try{
+    const todo=p.steps.map((st,i)=>({st,i})).filter(o=>!o.st.mine).slice(0,30);
+    const images=[],names=[],max=store.limits?.images?.maxCount||0;
+    if(max){const ids=[...new Set(todo.flatMap(o=>o.st.secs))].slice(0,max);
+      for(const id of ids){const s=sec(p,id);if(!s)continue;const b=await cropBlob(p,s).catch(()=>null);if(b){images.push(b);names.push(s.label);}}}
+    const g=GENRE[p.genre]?.n||'',e=p.genre==='classic'&&ERA[p.era]?' ('+ERA[p.era].n+')':'';
+    const prompt='당신은 피아노 교수학을 전공하고 오래 가르쳐 온 선생님입니다. 아래 곡의 연습 안내 초안을 한국어로 써 주세요.\n\n'+
+      '곡 제목: '+p.title+'\n작곡가 또는 가수: '+(p.composer||'모름')+'\n종류: '+g+e+'\n박자: '+p.meter+'\n배우는 사람 수준: '+(p.level||'초급')+'\n\n'+
+      '연습 단계 목록 (번호. 구간 · 손):\n'+todo.map(o=>(o.i+1)+'. '+stepName(p,o.st)+' · '+stepSub(o.st)).join('\n')+'\n\n'+
+      (images.length?'첨부한 그림 '+images.length+'장은 순서대로 다음 구간의 악보입니다: '+names.join(', ')+'.\n\n':'악보 그림은 없습니다. 곡 제목과 단계 이름만으로 쓸 수 있는 내용만 쓰세요.\n\n')+
+      '규칙:\n- 이 곡을 확실히 알 때만 background를 쓰고, 모르거나 헷갈리면 빈 문자열로 두세요. 지어내지 마세요.\n'+
+      '- 악보 그림에서 분명히 보이는 것(슬러, 스타카토, 셈여림, 음형의 모양, 손가락 번호)만 근거로 삼으세요. 음 이름이나 화음 이름은 확실할 때만 쓰세요.\n'+
+      '- 아이도 읽을 수 있는 쉬운 말과 "~해요" 말투로, 문장은 짧게 쓰세요.\n\n'+
+      '아래 모양의 JSON만 답하세요.\n{"guide":{"background":"곡의 배경 2~3문장","feel":"어떤 느낌으로 칠지 2문장","pedagogy":"무엇을 배우는 곡인지, 흔히 막히는 곳과 연습법 2~3문장"},"steps":[{"n":1,"order":["할 일","할 일","할 일"],"checks":["질문?","질문?"],"tip":"한마디"}]}\n'+
+      'steps에는 위 목록의 번호를 n으로 넣고 목록의 모든 단계를 넣으세요. order는 그 단계에서 순서대로 할 일 3가지(각 25자 이내), checks는 스스로 점검할 질문 2개(각 25자 이내), tip은 40자 이내입니다.';
+    const opts={signal:ctl.signal,onText:({text})=>{const m=$('#aiMsg');if(S.ai){S.ai.msg='쓰는 중… '+text.length+'자';if(m)m.textContent=S.ai.msg;}}};
+    if(images.length)opts.images=images;
+    const out=await sample.json(prompt,opts),q=piece(p.id);if(!q)return;
+    const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';let filled=0;
+    if(out&&out.guide&&!(q.guide&&q.guide.mine)){const G={bg:str(out.guide.background,600),feel:str(out.guide.feel,400),ped:str(out.guide.pedagogy,600)};if(G.bg||G.feel||G.ped){G.ai=true;q.guide=G;}}
+    (Array.isArray(out?.steps)?out.steps:[]).forEach(o=>{const st=q.steps[(o.n|0)-1];if(!st||st.mine)return;
+      const od=(Array.isArray(o.order)?o.order:[]).map(v=>str(v,60)).filter(Boolean).slice(0,3),ck=(Array.isArray(o.checks)?o.checks:[]).map(v=>str(v,60)).filter(Boolean).slice(0,2),tp=str(o.tip,120);
+      if(od.length===3)st.order=od;if(ck.length===2)st.checks=ck;if(tp)st.tip=tp;if(od.length===3||ck.length===2||tp){st.ai=true;filled++;}});
+    savePiece(q);toast('초안을 받았어요. 단계 '+filled+'개에 채웠어요.');
+  }catch(e){if(e&&e.code!=='cancelled')toast(AI_ERR[e.code]||'AI가 답하지 못했어요. 잠시 뒤에 다시 눌러 주세요.');if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'))store.sample=null;}
+  finally{S.ai=null;if(S.view==='piece')render();}
+}
+</script>
+
+<script>
+/* ============ 소리 따라가기 (마이크·미디) ============ */
+// 악보 파일(MusicXML)에서 음을 읽어 두고, 들어온 소리에 그 음이 새로 울렸는지 확인해 막대를 한 칸씩 옮깁니다.
+const OSMD_URL='https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.9.0/build/opensheetmusicdisplay.min.js';
+const XMLC={};
+const F={osmd:null,ev:[],pos:0,hand:'B',all:true,mode:null,arrive:0,got:new Set(),hist:new Map(),bbh:[],ring:new Set(),prev:[],seen:false,hold:50,since:new Map(),log:[],t0:0,raf:0,timer:0,zoom:0,ready:false,token:null,i0:0,i1:0};
+async function getXml(p){
+  if(p.xml)return p.xml;if(XMLC[p.id])return XMLC[p.id];
+  const snap=await store.db.collection('pieces/'+p.id+'/xml').get(),t=snap.docs.map(d=>(d.data()||{}).t||'').join('');
+  if(!t)throw new Error('empty');return XMLC[p.id]=t;
+}
+function fStat(t,live){const e=$('#fStat');if(e){e.textContent=t;e.classList.toggle('live',!!live);}}
+function paintFol(){
+  const set=(id,on,a)=>{const e=$(id);if(e)e.textContent=on?'멈추기':a;};
+  set('#fMic',F.mode==='mic','내 소리 따라가기');set('#fMidi',F.mode==='midi','미디 건반 따라가기');set('#fDemo',F.mode==='demo','들어 보기');
+  const r=$('#fSkipRow');if(r)r.hidden=!(F.mode==='mic'||F.mode==='midi');
+}
+function fIdle(){if(F.ready)fStat('피아노를 치면 분홍 막대가 따라가요. 끝까지 치면 횟수가 저절로 올라가요.');paintFol();}
+const exp=i=>F.ev[i].n.filter(n=>F.all||(F.hand==='R'?n.s===0:n.s>0));
+async function initScore(){
+  const p=cur(),st=p.steps[S.si],box=$('#osmd');if(!box)return;const token=F.token={};
+  try{
+    if(!window.opensheetmusicdisplay)await loadScript(OSMD_URL);
+    const xml=await getXml(p);if(F.token!==token||!document.body.contains(box))return;
+    const osmd=new window.opensheetmusicdisplay.OpenSheetMusicDisplay(box,{autoResize:false,backend:'svg',drawTitle:false,drawSubtitle:false,drawComposer:false,drawLyricist:false,drawPartNames:false,drawingParameters:'compacttight',followCursor:false,cursorsOptions:[{type:0,color:'#EE4E82',alpha:0.42,follow:false}]});
+    await osmd.load(xml);if(F.token!==token)return;
+    const ss=st.secs.map(id=>sec(p,id)).filter(Boolean);
+    F.osmd=osmd;F.hand=st.hand;F.i0=Math.min(...ss.map(s=>s.i0));F.i1=Math.max(...ss.map(s=>s.i1));
+    if(!F.zoom)F.zoom=box.clientWidth<520?0.72:1;
+    drawScore();fIdle();
+  }catch(e){fStat('이 악보를 그리지 못했어요. 파일을 다시 넣어 주세요.');}
+}
+function drawScore(){
+  const o=F.osmd;o.setOptions({drawFromMeasureNumber:F.i0+1,drawUpToMeasureNumber:F.i1+1});o.zoom=F.zoom;o.Zoom=F.zoom;o.render();
+  const c=o.cursor;c.show();c.reset();const ev=[];let guard=0,top=0;
+  while(!c.Iterator.EndReached&&c.Iterator.CurrentMeasureIndex<=F.i1&&guard++<6000){
+    const n=c.NotesUnderCursor().filter(x=>!x.isRest()&&!x.IsGraceNote&&!(x.NoteTie&&x.NoteTie.StartNote!==x)).map(x=>{const s=x.ParentStaff?x.ParentStaff.idInMusicSheet|0:0;if(s>top)top=s;return{m:x.halfTone+12,s,d:x.Length.RealValue};});
+    ev.push({t:c.Iterator.currentTimeStamp.RealValue,n});c.next();
+  }
+  c.reset();F.ev=ev;F.pos=0;F.all=F.hand==='B'||top===0;F.ready=ev.length>0;
+}
+function stopAll(){cancelAnimationFrame(F.raf);clearTimeout(F.timer);if(F.mode==='mic')Mic.stop();if(F.mode==='midi')Midi.stop();F.mode=null;}
+function rewind(){F.prev=[];if(F.osmd&&F.ready){F.osmd.cursor.reset();F.pos=0;}}
+function seek(){
+  while(F.pos<F.ev.length&&!exp(F.pos).length){F.pos++;if(F.pos<F.ev.length)F.osmd.cursor.next();}
+  if(F.pos>=F.ev.length){passDone();return;}
+  F.arrive=performance.now();F.got=new Set();F.since=new Map();F.seen=false;
+}
+function advance(){F.prev=exp(F.pos).map(n=>n.m);F.pos++;if(F.pos<F.ev.length)F.osmd.cursor.next();seek();}
+function passDone(){
+  const p=cur(),st=p.steps[S.si];ACT.inc();
+  if(prog(p.id,st.id).n>=st.reps){stopAll();rewind();paintFol();fStat('목표 횟수를 모두 채웠어요. 다음 단계로 넘어가요!');return;}
+  rewind();seek();
+}
+const Mic={stream:null,src:null,an:null,lo:null,buf:null,bufLo:null,sr:48000,
+  // 높은 음은 빠르게 듣는 귀(an), 낮은 음은 이웃한 음까지 가려 듣는 촘촘한 귀(lo)로 나누어 듣습니다.
+  async start(){
+    const ctx=Beat.audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotFoundError'};
+    this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    this.src=ctx.createMediaStreamSource(this.stream);
+    const mk=n=>{const a=ctx.createAnalyser();a.fftSize=n;a.smoothingTimeConstant=0;this.src.connect(a);return a;};
+    this.an=mk(8192);this.lo=mk(16384);this.buf=new Float32Array(this.an.frequencyBinCount);this.bufLo=new Float32Array(this.lo.frequencyBinCount);this.sr=ctx.sampleRate;
+  },
+  stop(){if(this.stream){this.stream.getTracks().forEach(t=>t.stop());this.stream=null;}if(this.src){try{this.src.disconnect();}catch(e){}this.src=null;}},
+  read(){this.an.getFloatFrequencyData(this.buf);this.lo.getFloatFrequencyData(this.bufLo);},
+  pick(f){return f<520?[this.bufLo,this.sr/16384]:[this.buf,this.sr/8192];},
+  freq(m){const f=440*Math.pow(2,(m-69)/12);return f<130?f*2:f;},
+  sal(m){const f=this.freq(m),[buf,bw]=this.pick(f),b=f/bw;let mx=-200;for(let k=Math.max(1,Math.floor(b*0.98));k<=Math.min(buf.length-1,Math.ceil(b*1.02));k++)if(buf[k]>mx)mx=buf[k];return mx;},
+  sharp(m,s){const f=this.freq(m);if(f<250)return true;const [buf,bw]=this.pick(f),at=x=>buf[Math.round(x/bw)];return s-Math.max(at(f*0.9715),at(f*1.0293))>=8;},
+  peak(){const bw=this.sr/8192;let mx=-200;for(let k=Math.round(80/bw);k<5000/bw;k++)if(this.buf[k]>mx)mx=this.buf[k];return mx;},
+  floor(){const bw=this.sr/8192,a=[];for(let k=Math.round(100/bw);k<4000/bw;k+=6)a.push(this.buf[k]);a.sort((x,y)=>x-y);return a[a.length>>1];},
+  total(){const bw=this.sr/8192;let s=0;for(let k=Math.round(100/bw);k<5000/bw;k++)s+=Math.pow(10,this.buf[k]/10);return 10*Math.log10(s+1e-20);}
+};
+function micLoop(){
+  if(F.mode!=='mic')return;F.raf=requestAnimationFrame(micLoop);
+  Mic.read();const now=performance.now(),floor=Mic.floor(),tot=Mic.total(),top=Mic.peak();
+  F.bbh.push([now,tot]);while(F.bbh.length&&now-F.bbh[0][0]>420)F.bbh.shift();
+  const want=exp(F.pos),settled=F.arrive+180,first=!F.seen;let hit=0;
+  if(first){F.seen=true;F.ring=new Set();}
+  for(const n of want){
+    const s=Mic.sal(n.m);let h=F.hist.get(n.m);if(!h){h=[];F.hist.set(n.m,h);}
+    h.push([now,s]);while(h.length&&now-h[0][0]>420)h.shift();
+    const present=s>floor+16&&s>top-28&&s>-82;
+    // 막대가 막 도착했을 때 이미 울리고 있는 음(방금 친 음이 남았거나 배음이 겹친 경우)은 따로 표시해 둡니다.
+    if(first&&present)F.ring.add(n.m);
+    if(!F.got.has(n.m)){
+      // 1) 그 음 자리에 또렷한 봉우리가 있고  2) 잠깐 이어지고  3) 방금 새로 커진 소리일 때만 "쳤다"고 봅니다.
+      const clear=present&&Mic.sharp(n.m,s);
+      if(!clear)F.since.delete(n.m);else if(!F.since.has(n.m))F.since.set(n.m,now);
+      if(clear&&now-F.since.get(n.m)>=F.hold&&now-F.arrive>60){
+        // 이미 울리던 음은 다시 커졌을 때만 인정합니다. 그중 방금 친 음과 같은 음·배음 자리는 소리가 자리 잡은 뒤부터 봅니다.
+        let rel=false;for(const q of F.prev){const d=n.m-q;if(d===0||d===12||d===19||d===24||d===28)rel=true;}
+        const ring=F.ring.has(n.m)||rel,from=!ring?now-340:rel?settled:F.arrive;let mn=Infinity;for(const x of h)if(x[0]>=from&&x[1]<mn)mn=x[1];
+        if(mn<Infinity){
+          if(s-mn>=(ring?5:9))F.got.add(n.m);
+          else if(rel&&!Beat.on){let bm=Infinity;for(const x of F.bbh)if(x[0]>=settled&&x[1]<bm)bm=x[1];if(tot-bm>=2.5)F.got.add(n.m);}
+        }
+      }
+    }
+    if(F.got.has(n.m))hit++;
+  }
+  if(hit>=(want.length>=3?want.length-1:want.length)){F.log.push(Math.round(now-F.t0));advance();}
+}
+const Midi={acc:null,
+  async start(){
+    if(!navigator.requestMIDIAccess)throw{k:'none'};
+    const a=this.acc||(this.acc=await navigator.requestMIDIAccess());let n=0;
+    const hook=()=>{n=0;a.inputs.forEach(i=>{i.onmidimessage=Midi.msg;n++;});};hook();a.onstatechange=hook;
+    if(!n)throw{k:'nodev'};
+  },
+  stop(){if(this.acc){this.acc.onstatechange=null;this.acc.inputs.forEach(i=>{i.onmidimessage=null;});}},
+  msg(e){const d=e.data;if(d&&(d[0]&0xf0)===0x90&&d[2]>0)Midi.note(d[1]);},
+  note(m){
+    if(F.mode!=='midi')return;const want=exp(F.pos).map(n=>n.m);
+    if(want.includes(m)){F.got.add(m);if(want.every(x=>F.got.has(x)))advance();}
+    else{const pp=$('#paper');if(pp){pp.classList.add('bad');setTimeout(()=>pp.classList.remove('bad'),220);}}
+  }
+};
+async function followStart(src){
+  stopAll();if(!F.ready)return;
+  if(!F.ev.some((e,i)=>exp(i).length)){fStat('이 구간에는 이 손이 칠 음이 없어요.');return;}
+  try{if(src==='mic')await Mic.start();else await Midi.start();}
+  catch(e){
+    if(src==='mic'){Mic.stop();fStat(e&&e.name==='NotAllowedError'?'이 화면에서는 마이크를 쓸 수 없어요. 클로드 앱 안에서는 마이크가 막혀 있어서, 인터넷 앱(사파리·크롬)에서 열어야 해요.':e&&e.name==='NotFoundError'?'마이크를 찾지 못했어요.':'마이크를 켜지 못했어요.');}
+    else fStat(e&&e.k==='nodev'?'연결된 미디 건반이 보이지 않아요. 건반을 연결한 뒤 다시 눌러 주세요.':'이 화면에서는 미디 연결을 쓸 수 없어요.');
+    paintFol();return;
+  }
+  F.mode=src;F.hist=new Map();F.bbh=[];F.log=[];F.t0=performance.now();rewind();seek();paintFol();
+  fStat(src==='mic'?'듣고 있어요. 분홍 막대가 있는 음부터 쳐 보세요.':'미디 건반을 기다리고 있어요. 분홍 막대가 있는 음부터 쳐 보세요.',true);
+  if(src==='mic')micLoop();
+}
+function pianoNote(m,dur){
+  const ctx=Beat.audio(),t=ctx.currentTime+0.02,f=440*Math.pow(2,(m-69)/12),g=ctx.createGain(),len=Math.min(3,Math.max(0.35,dur*1.15));
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.26,t+0.008);g.gain.exponentialRampToValueAtTime(0.0008,t+len);g.connect(ctx.destination);
+  [[1,'triangle',1],[2,'sine',0.35],[3,'sine',0.12]].forEach(h=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=h[1];o.frequency.value=f*h[0];a.gain.value=h[2];o.connect(a).connect(g);o.start(t);o.stop(t+len+0.05);});
+}
+function demoStart(){
+  stopAll();if(!F.ready)return;const p=cur(),st=p.steps[S.si],bpm=prog(p.id,st.id).t||st.tempo,q=240/bpm;
+  try{Beat.audio();}catch(e){fStat('이 화면에서는 소리를 낼 수 없어요.');return;}
+  F.mode='demo';rewind();paintFol();fStat('빠르기 ♩='+bpm+'으로 들려주고 있어요.',true);
+  const run=()=>{
+    if(F.mode!=='demo')return;const e=F.ev[F.pos],last=F.pos>=F.ev.length-1;exp(F.pos).forEach(n=>pianoNote(n.m,n.d*q));
+    const dt=last?Math.max(0.25,...e.n.map(n=>n.d)):F.ev[F.pos+1].t-e.t;
+    F.timer=setTimeout(()=>{if(F.mode!=='demo')return;if(last){stopAll();rewind();fIdle();return;}F.pos++;F.osmd.cursor.next();run();},dt*q*1000);
+  };run();
+}
+</script>
+
+<script>
+/* ============ 누르면 하는 일 ============ */
+const ACT={
+  home(){go('home');},
+  open(el){go('piece',{pid:el.dataset.id,style:null});},
+  start(){const p=cur(),i=p.steps.findIndex(st=>prog(p.id,st.id).n<st.reps);go('practice',{si:i<0?0:i});},
+  step(el){go('practice',{si:+el.dataset.i});},
+  pback(){go('piece');},
+  prev(){if(S.si>0)go('practice',{si:S.si-1});},
+  next(){const p=cur();if(S.si<p.steps.length-1)go('practice',{si:S.si+1});else{go('piece');toast(doneCount(p)>=p.steps.length?'모든 단계를 끝냈어요. 수고했어요!':'마지막 단계까지 왔어요.');}},
+  inc(){const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id);if(pr.n<st.reps){pr.n++;saveProg();paintCount(true);if(pr.n>=st.reps){const sg=document.querySelectorAll('.seg-p')[S.si];if(sg)sg.classList.add('done');}}},
+  dec(){const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id);if(pr.n>0){pr.n=Math.min(pr.n,st.reps)-1;saveProg();paintCount(false);const sg=document.querySelectorAll('.seg-p')[S.si];if(sg)sg.classList.remove('done');}},
+  reps(el){const p=cur(),st=p.steps[S.si];st.reps=+el.dataset.val;if(!p.example)savePiece(p);document.querySelectorAll('.rp').forEach(b=>b.classList.toggle('on',b===el));paintCount(false);
+    const sg=document.querySelectorAll('.seg-p')[S.si];if(sg)sg.classList.toggle('done',prog(p.id,st.id).n>=st.reps);},
+  ck(el){const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id),i=+el.dataset.i;pr.ck[i]=!pr.ck[i];saveProg();el.setAttribute('aria-pressed',pr.ck[i]?'true':'false');},
+  beat(){if(Beat.on){Beat.stop();document.querySelectorAll('#dots i').forEach(d=>d.className='');}else{applyBeat();try{Beat.start();}catch(e){toast('이 화면에서는 소리를 낼 수 없어요.');return;}if(!ACT.beat.told){ACT.beat.told=1;toast('소리가 안 들리면 휴대폰 무음 스위치를 확인해 주세요.');}}
+    $('#playBtn').innerHTML=Beat.on?IC.stop:IC.play;},
+  tminus(){ACT.tempo(-4);},tplus(){ACT.tempo(4);},
+  tempo(d){const p=cur(),st=p.steps[S.si],pr=prog(p.id,st.id);pr.t=Math.min(220,Math.max(30,(pr.t||st.tempo)+d));saveProg();$('#bpm').textContent=pr.t;applyBeat();},
+  style(el){S.style=el.dataset.val;document.querySelectorAll('.beat .pick').forEach(b=>b.classList.toggle('on',b===el));applyBeat();},
+  zoom(){const p=cur(),st=p.steps[S.si],z=$('#zoom');z.innerHTML='<button class="ib" data-act="zoomClose" aria-label="닫기">'+IC.x+'</button><div class="zi">'+st.secs.map(id=>sec(p,id)).filter(Boolean).map(s=>cropHTML(p,s)).join('')+'</div>';z.classList.add('on');z.scrollTo(0,0);},
+  zoomClose(){const z=$('#zoom');z.classList.remove('on');z.innerHTML='';},
+  async resetProg(){const p=cur();if(await ask('이 곡의 연습 횟수를 모두 0으로 되돌릴까요?','되돌리기')){delete PROG[p.id];saveProg();render();}},
+  seg(el){const box=el.parentElement;box.querySelectorAll('.pick').forEach(b=>b.classList.toggle('on',b===el));if(box.dataset.seg==='genre'){const w=$('#eraWrap');if(w)w.hidden=el.dataset.val!=='classic';}},
+  sheetClose(){closeSheet();},
+  dlgOk(){ask.res&&ask.res(true);},dlgNo(){ask.res&&ask.res(false);},
+
+  /* 새 곡 */
+  new(){S.draft={step:1,info:{genre:'classic',era:'classical',meter:'4/4',goal:100,level:'초급'},pages:[],sections:[],xml:null,nums:[],per:4,mode:'careful',reps:5,busy:false};wizard();},
+  rmXml(){const d=S.draft;d.xml=null;d.nums=[];wizard();},
+  async wClose(){const d=S.draft;if(d&&(d.pages.length||d.xml)&&!(await ask('넣던 곡을 그만둘까요? 지금까지 넣은 악보는 사라져요.','그만두기')))return;S.draft=null;closeSheet();},
+  wPrev(){keepWizard();keepLabel();S.draft.step--;wizard();},
+  wNext(){const d=S.draft;keepWizard();if(d.step===1&&!d.info.title){toast('곡 제목을 적어 주세요.');return;}
+    d.step++;if(d.step===3&&!d.xml){if(!d.sections.length)draftSections();S.re={pages:d.pages,sections:d.sections,pi:0,sel:null,canDetect:true};}wizard();$('.sh').scrollTo(0,0);},
+  rmPage(el){const d=S.draft;d.pages.splice(+el.dataset.i,1);draftSections();wizard();},
+  wCreate(){keepLabel();createPiece();},
+
+  /* 구간 */
+  rePrev(){keepLabel();S.re.pi--;S.re.sel=null;refreshRegion();},reNext(){keepLabel();S.re.pi++;S.re.sel=null;refreshRegion();},
+  reAdd(){keepLabel();const c=S.re,s={id:uid(),page:c.pi,x:0.04,y:0.38,w:0.92,h:0.2,bars:0};c.sections.push(s);relabel(c.sections);c.sel=s.id;c.dirty=true;refreshRegion();},
+  reBars(el){keepLabel();const c=S.re,s=c.sections.find(x=>x.id===c.sel);s.bars=Math.max(0,(s.bars||0)+ +el.dataset.d);relabel(c.sections);c.dirty=true;refreshRegion();},
+  async reDel(){const c=S.re,s=c.sections.find(x=>x.id===c.sel);if(!s)return;
+    const used=c.steps?c.steps.filter(st=>st.secs.includes(s.id)).length:0;
+    if(used&&!(await ask('이 구간을 쓰는 연습 단계 '+used+'개도 함께 지워져요. 뺄까요?','빼기')))return;
+    c.sections.splice(c.sections.indexOf(s),1);if(c.steps)c.removed=(c.removed||[]).concat([s.id]);c.sel=null;relabel(c.sections);c.dirty=true;refreshRegion();},
+  async reDetect(el){const c=S.re,per=+el.dataset.per,pg=c.pages[c.pi];
+    if(c.sections.some(s=>s.page===c.pi)&&!(await ask('이 쪽의 상자를 지우고 줄을 다시 찾을까요?','다시 찾기')))return;
+    try{const im=await loadImg(pageSrc(pg)),found=detectSystems(im,per);if(!found.length){toast('줄을 찾지 못했어요. 구간 추가로 직접 그려 주세요.');return;}
+      for(let i=c.sections.length-1;i>=0;i--)if(c.sections[i].page===c.pi)c.sections.splice(i,1);
+      found.forEach(r=>c.sections.push(Object.assign({id:uid(),page:c.pi},r)));relabel(c.sections);c.sel=null;c.dirty=true;refreshRegion();}catch(e){toast('악보 그림을 읽지 못했어요.');}},
+  regions(){const p=cur();S.re={pid:p.id,pages:p.pages,sections:clone(p.sections),steps:p.steps,pi:0,sel:null,canDetect:false};regionSheet();},
+  async reCancel(){if(S.re&&S.re.dirty&&!(await ask('고친 내용을 저장하지 않고 닫을까요?','닫기')))return;closeSheet();},
+  reSave(){keepLabel();const c=S.re,p=piece(c.pid);if(!p)return closeSheet();relabel(c.sections);p.sections=c.sections;
+    if(c.removed)p.steps=p.steps.map(st=>Object.assign(st,{secs:st.secs.filter(id=>!c.removed.includes(id))})).filter(st=>st.secs.length);
+    savePiece(p);closeSheet();render();toast('구간을 저장했어요.');},
+
+  /* 단계 고치기 */
+  editStep(el){const p=cur(),i=+el.dataset.i,st=p.steps[i];S.form={i};
+    openSheet(hd((i+1)+'단계 고치기')+
+     '<div class="f"><label for="sName">이름 (비워 두면 구간 이름)</label><input type="text" id="sName" value="'+esc(st.name||'')+'" placeholder="'+esc(stepName(p,Object.assign({},st,{name:''})))+'"></div>'+
+     '<div class="f"><span class="lb">어느 손</span>'+segHTML('hand',[['L','왼손만'],['R','오른손만'],['B','두 손 같이']],st.hand)+'</div>'+
+     '<div class="f"><label for="sTempo">빠르기 (♩=)</label><input type="number" id="sTempo" inputmode="numeric" min="30" max="220" value="'+st.tempo+'"></div>'+
+     '<div class="f"><span class="lb">몇 번</span>'+segHTML('sreps',[[5,'5번'],[10,'10번'],[15,'15번'],[20,'20번']],st.reps)+'</div>'+
+     '<div class="f"><span class="lb">이렇게 연습해요 (순서대로 3가지)</span>'+[0,1,2].map(k=>'<input type="text" id="sO'+k+'" aria-label="연습 순서 '+(k+1)+'" value="'+esc(st.order[k]||'')+'">').join('')+'</div>'+
+     '<div class="f"><span class="lb">스스로 점검 (질문 2개)</span>'+[0,1].map(k=>'<input type="text" id="sC'+k+'" aria-label="점검 질문 '+(k+1)+'" value="'+esc(st.checks[k]||'')+'">').join('')+'</div>'+
+     '<div class="f"><label for="sTip">쌤의 한마디</label><textarea id="sTip">'+esc(st.tip||'')+'</textarea></div>'+
+     '<button class="btn g wide" data-act="saveStep">저장</button><button class="btn red wide" data-act="delStep">이 단계 지우기</button>');},
+  saveStep(){const p=cur(),st=p.steps[S.form.i];st.name=val('sName');st.hand=segVal('hand')||st.hand;st.tempo=Math.min(220,Math.max(30,parseInt(val('sTempo'),10)||st.tempo));st.reps=+(segVal('sreps')||st.reps);
+    st.order=[0,1,2].map(k=>val('sO'+k)).filter(Boolean);st.checks=[0,1].map(k=>val('sC'+k)).filter(Boolean);st.tip=val('sTip');st.mine=true;delete st.ai;if(!st.name)delete st.name;
+    savePiece(p);closeSheet();render();},
+  async delStep(){const p=cur(),i=S.form.i;if(!(await ask((i+1)+'단계를 지울까요? 되돌릴 수 없어요.','지우기')))return;p.steps.splice(i,1);savePiece(p);closeSheet();render();},
+  addStep(){const p=cur();openSheet(hd('단계 추가')+'<p class="lead">어느 구간을 어떤 손으로 연습할지 골라 주세요. 구간을 여러 개 고르면 이어 치기가 돼요.</p>'+
+     '<div class="f"><span class="lb">구간</span><div class="sg" id="aSecs">'+p.sections.map(s=>'<button type="button" class="pick" data-act="multi" data-val="'+s.id+'">'+esc(s.label)+'</button>').join('')+'</div></div>'+
+     '<div class="f"><span class="lb">어느 손</span>'+segHTML('ahand',[['L','왼손만'],['R','오른손만'],['B','두 손 같이']],'B')+'</div>'+
+     '<button class="btn g wide" data-act="saveAdd">추가</button>');},
+  multi(el){el.classList.toggle('on');},
+  saveAdd(){const p=cur(),ids=[...document.querySelectorAll('#aSecs .pick.on')].map(b=>b.dataset.val);if(!ids.length){toast('구간을 하나 이상 골라 주세요.');return;}
+    const hand=segVal('ahand')||'B',kind=ids.length===p.sections.length&&ids.length>1?'full':ids.length>1?'join':'part',h=kind==='part'?hand:'B';
+    const order=p.sections.filter(s=>ids.includes(s.id)).map(s=>s.id);
+    p.steps.push(Object.assign({id:uid(),kind,hand:h,secs:order,tempo:Math.max(40,Math.round(p.goal*0.6/2)*2),reps:p.steps[0]?.reps||5},tpl(kind,h)));savePiece(p);closeSheet();render();toast('맨 아래에 추가했어요.');},
+
+  /* 곡 정보·곡 이야기 */
+  editInfo(){const p=cur();openSheet(hd('곡 정보')+infoFields(p)+'<button class="btn g wide" data-act="saveInfo">저장</button><button class="btn red wide" data-act="delPiece">이 곡 지우기</button>');},
+  saveInfo(){const p=cur(),f=readInfo();if(!f.title){toast('곡 제목을 적어 주세요.');return;}Object.assign(p,f);savePiece(p);closeSheet();render();},
+  async delPiece(){const p=cur();if(!(await ask('「'+p.title+'」을(를) 지울까요?\n악보와 연습 단계가 모두 사라지고 되돌릴 수 없어요.','지우기')))return;
+    S.pieces=S.pieces.filter(x=>x.id!==p.id);delete PROG[p.id];saveProg();closeSheet();go('home');
+    if(store.db&&!p.local){try{await store.db.doc('pieces/'+p.id).delete();for(let k=0;k<(p.xmlN||0);k++)await store.db.doc('pieces/'+p.id+'/xml/c'+String(k).padStart(3,'0')).delete().catch(()=>{});if(store.assets)for(const pg of p.pages)if(pg.asset)await store.assets.delete(pg.asset).catch(()=>{});toast('지웠어요.');}catch(e){toast('지우지 못했어요. 잠시 뒤에 다시 해 주세요.');}}},
+  editGuide(){const g=cur().guide||{};openSheet(hd('곡 이야기')+
+     '<div class="f"><label for="gBg">이 곡의 배경</label><textarea id="gBg">'+esc(g.bg||'')+'</textarea></div>'+
+     '<div class="f"><label for="gFeel">이런 느낌으로</label><textarea id="gFeel">'+esc(g.feel||'')+'</textarea></div>'+
+     '<div class="f"><label for="gPed">무엇을 배우는 곡일까 (교수학 해설)</label><textarea id="gPed">'+esc(g.ped||'')+'</textarea></div>'+
+     '<button class="btn g wide" data-act="saveGuide">저장</button>');},
+  saveGuide(){const p=cur();p.guide={bg:val('gBg'),feel:val('gFeel'),ped:val('gPed'),mine:true};savePiece(p);closeSheet();render();},
+  fMic(){if(F.mode==='mic'){stopAll();rewind();fIdle();}else followStart('mic');},
+  fMidi(){if(F.mode==='midi'){stopAll();rewind();fIdle();}else followStart('midi');},
+  fDemo(){if(F.mode==='demo'){stopAll();rewind();fIdle();}else demoStart();},
+  fSkip(){if(F.mode==='mic'||F.mode==='midi')advance();},
+  zIn(){ACT.zoomBy(0.15);},zOut(){ACT.zoomBy(-0.15);},
+  zoomBy(d){if(!F.ready)return;stopAll();F.zoom=Math.min(1.6,Math.max(0.45,F.zoom+d));try{drawScore();}catch(e){}fIdle();},
+  ai(){askAI();},
+  aiStop(){S.ai&&S.ai.ctl.abort();}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled||!el.dataset.act)return;const fn=ACT[el.dataset.act];if(fn)fn(el,e);});
+document.addEventListener('change',e=>{if(e.target.id==='fFiles'&&e.target.files.length)addFiles([...e.target.files]);});
+
+/* ============ 시작 ============ */
+function boot(saved){
+  if(saved&&saved.view){S.view=saved.view;S.pid=saved.pid;S.si=saved.si|0;}
+  render();
+  const C=window.claude;
+  if(!C||!C.use){S.mode='local';S.loaded=true;render();return;}
+  C.hot?.snapshot?.(()=>({view:S.view,pid:S.pid,si:S.si}));
+  C.use('assets').then(a=>{store.assets=a;});
+  C.use('sample').then(async s=>{store.sample=s;if(s){try{store.limits=await s.limits();}catch(e){}}if(S.view==='piece'&&!$('#sheet').classList.contains('on'))render();});
+  C.use('db').then(db=>{
+    store.db=db;if(!db){S.mode='local';S.loaded=true;if(S.view==='home')render();return;}
+    S.mode='db';const slow=setTimeout(()=>{S.slow=true;if(S.view==='home')render();},10000);
+    db.collection('pieces').onSnapshot(snap=>{
+      if(!snap.metadata.fromCache){clearTimeout(slow);S.slow=false;}
+      const local=S.pieces.filter(p=>p.local);
+      S.pieces=local.concat(snap.docs.map(d=>Object.assign(clone(d.data()),{id:d.id})).filter(p=>Array.isArray(p.steps)&&Array.isArray(p.sections)&&Array.isArray(p.pages)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
+      S.loaded=true;if(S.view!=='practice'&&!$('#sheet').classList.contains('on'))render();
+    },()=>{clearTimeout(slow);S.mode='local';S.loaded=true;if(S.view==='home')render();});
+  });
+}
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
